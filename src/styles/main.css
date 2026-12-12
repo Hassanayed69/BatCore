@@ -2456,6 +2456,8 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   height: 100%;
   object-fit: cover;
 }
+.scan-shot { margin-top: 8px; cursor: pointer; }
+.scan-shot.is-busy { opacity: 0.6; pointer-events: none; }
 .scan-frame {
   position: absolute;
   width: 62%;

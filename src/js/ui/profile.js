@@ -150,7 +150,7 @@ function aiSettingsCard() {
     <p class="settings-lead">صوّر الطبق وأضفه ليومك في خطوة واحدة. التحليل بيشتغل بمفتاحك الشخصي من Google AI Studio.</p>
     <form id="ai-key-setting-form" class="ai-key-form">
       <label class="field">مفتاح Gemini API
-        <input id="ai-key-setting" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${key ? esc(maskAiKey()) : 'AIza...'}" aria-label="مفتاح Gemini API">
+        <input id="ai-key-setting" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${key ? esc(maskAiKey()) : 'AIza... / AQ...'}" aria-label="مفتاح Gemini API">
       </label>
       <div class="btn-row">
         <button class="btn btn-primary btn-sm" type="submit">${icon('check')} حفظ</button>

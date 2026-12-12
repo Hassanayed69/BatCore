@@ -83,7 +83,7 @@ function keyGate() {
     <p>تحليل صورة الأكل شغال على <strong>${AI_MODEL_LABEL}</strong>. المفتاح بيتحفظ على جهازك بس، ومش بيتحفظ في نسخة الاحتياطي ولا بيتبعت لأي مكان غير Google.</p>
     <form id="ai-key-form" class="stack">
       <label class="field">مفتاح Gemini API
-        <input id="ai-key-input" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza..." aria-label="مفتاح Gemini API">
+        <input id="ai-key-input" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza... / AQ..." aria-label="مفتاح Gemini API">
       </label>
       <button class="btn btn-primary btn-block" type="submit">${icon('check')} حفظ وابدأ</button>
     </form>

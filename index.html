@@ -275,6 +275,15 @@
           <svg class="icon"><use href="#i-camera"/></svg>
           افتح الكاميرا
         </button>
+        <button class="btn btn-soft btn-block scan-shot" id="scan-capture" type="button" hidden>
+          <svg class="icon"><use href="#i-target"/></svg>
+          التقط الباركود
+        </button>
+        <label class="btn btn-soft btn-block scan-shot" id="scan-photo-btn" for="scan-photo">
+          <svg class="icon"><use href="#i-upload"/></svg>
+          صوّر/ارفع صورة الباركود
+          <input id="scan-photo" type="file" accept="image/*" capture="environment" hidden>
+        </label>
         <div class="or"><span>أو</span></div>
         <form id="barcode-form" class="inline-form" novalidate>
           <input id="barcode-input" inputmode="numeric" placeholder="اكتب رقم الباركود" pattern="[0-9]{8,14}" aria-label="رقم الباركود">

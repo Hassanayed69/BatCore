@@ -87,9 +87,26 @@ export async function fetchByBarcode(code) {
   const value = String(code || '').trim();
   if (!/^\d{8,14}$/.test(value)) throw new Error('الباركود لازم يكون من 8 لـ 14 رقم');
   const fields = 'product_name,product_name_ar,brands,nutriments,serving_size,image_front_small_url';
-  const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${value}.json?fields=${fields}`);
-  if (!response.ok) throw new Error('تعذر الاتصال بقاعدة البيانات. جرّب تكتب الرقم يدوي.');
-  const data = await response.json();
+  const urls = [
+    `https://world.openfoodfacts.org/api/v2/product/${value}.json?fields=${fields}`,
+    `https://world.openfoodfacts.org/api/v1/product/${value}.json`
+  ];
+  let data = null;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!response.ok) continue;
+      data = await response.json();
+      if (data) break;
+    } catch {
+      /* جرّب النسخة الاحتياطية من الـ API */
+    }
+  }
+  if (!data) {
+    throw new Error(navigator.onLine === false
+      ? 'مفيش إنترنت — البحث بالباركود محتاج اتصال.'
+      : 'تعذر الاتصال بقاعدة Open Food Facts. جرّب تاني أو اكتب الرقم يدوي.');
+  }
   if (data.status !== 1 || !data.product) return null;
   const product = data.product;
   const nutriments = product.nutriments || {};

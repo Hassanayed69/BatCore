@@ -1,5 +1,12 @@
 import { fetchByBarcode } from '../services/food.js';
-import { cameraSupported, startScan, stopScan } from '../services/camera.js';
+import {
+  cameraSupported,
+  captureScan,
+  describeCameraError,
+  scanImage,
+  startScan,
+  stopScan
+} from '../services/camera.js';
 import { fmt } from '../core/calc.js';
 import { closeDialog, esc, icon, openDialog } from './dom.js';
 
@@ -23,6 +30,8 @@ function resetScanDialog() {
   pickCallback = null;
   const input = document.getElementById('barcode-input');
   if (input) input.value = '';
+  const photo = document.getElementById('scan-photo');
+  if (photo) photo.value = '';
   const result = document.getElementById('scan-result');
   if (result) result.replaceChildren();
   setMessage('');
@@ -31,6 +40,8 @@ function resetScanDialog() {
 function resetCameraButton() {
   const button = document.getElementById('scan-start');
   if (button) button.innerHTML = `${icon('camera')} افتح الكاميرا`;
+  const capture = document.getElementById('scan-capture');
+  if (capture) capture.hidden = true;
   scanning = false;
 }
 
@@ -101,6 +112,32 @@ async function lookup(code) {
   }
 }
 
+async function handlePhoto(file) {
+  if (!file) return;
+  const input = document.getElementById('scan-photo');
+  const button = document.getElementById('scan-photo-btn');
+  stopCamera();
+  setMessage('بندوّر على باركود في الصورة…');
+  renderProduct(null);
+  button?.classList.add('is-busy');
+  try {
+    const code = await scanImage(file);
+    if (!code) {
+      setMessage('مفيش باركود واضح في الصورة. قرّب الكاميرا وصوّر تاني، أو اكتب الرقم يدوي.', 'error');
+      return;
+    }
+    const field = document.getElementById('barcode-input');
+    if (field) field.value = code;
+    await lookup(code);
+  } catch (error) {
+    setMessage(describeCameraError(error), 'error');
+    console.error(error);
+  } finally {
+    button?.classList.remove('is-busy');
+    if (input) input.value = '';
+  }
+}
+
 export function initScan() {
   video = document.getElementById('scan-video');
 
@@ -124,11 +161,41 @@ export function initScan() {
         document.getElementById('barcode-input').value = code;
         lookup(code);
       });
+      const capture = document.getElementById('scan-capture');
+      if (scanning) {
+        if (capture) capture.hidden = false;
+        setMessage('ثبّت الباركود جوه الإطار — لو مش اتقرأ لوحده دوس «التقط الباركود».');
+      }
     } catch (error) {
       resetCameraButton();
       stopCamera();
-      setMessage('مقدرناش نفتح الكاميرا. تأكد من الإذن وأن الموقع شغال على HTTPS أو localhost.', 'error');
+      setMessage(describeCameraError(error), 'error');
       console.error(error);
+    }
+  });
+
+  document.getElementById('scan-photo')?.addEventListener('change', (event) => {
+    handlePhoto(event.target.files?.[0]);
+  });
+
+  document.getElementById('scan-capture')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!scanning || !video) return;
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = `${icon('clock')} بقرأ اللقطة…`;
+    try {
+      const code = await captureScan(video);
+      if (!code) {
+        setMessage('مفيش باركود واضح في اللقطة. قرّب الكاميرا وثبّتها وجرّب تاني.', 'error');
+        return;
+      }
+      stopCamera();
+      document.getElementById('barcode-input').value = code;
+      lookup(code);
+    } finally {
+      button.disabled = false;
+      button.innerHTML = original;
     }
   });
 
@@ -152,7 +219,9 @@ export function openScanner(onPick) {
   setMessage('');
   renderProduct(null);
   openDialog('scan-dialog');
-  if (!cameraSupported()) {
-    setMessage('الكاميرا مش مدعومة هنا — اكتب رقم الباركود تحت.', 'info');
+  if (!window.isSecureContext) {
+    setMessage('الكاميرا الحية محتاجة https أو localhost — صوّر صورة للباركود أو اكتب الرقم.', 'info');
+  } else if (!cameraSupported()) {
+    setMessage('مفيش كاميرا حية على الجهاز ده — صوّر صورة للباركود أو اكتب الرقم.', 'info');
   }
 }

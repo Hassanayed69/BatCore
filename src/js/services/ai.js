@@ -31,7 +31,7 @@ export class AiError extends Error {
 
 export function getAiKey() {
   try {
-    return (localStorage.getItem(KEY_STORAGE) || '').trim();
+    return normalizeAiKey(localStorage.getItem(KEY_STORAGE) || '');
   } catch {
     return '';
   }
@@ -41,14 +41,38 @@ export function hasAiKey() {
   return Boolean(getAiKey());
 }
 
+/**
+ * بينضّف المفتاح من أي حاجات بتطلع مع النسخ (مسافات، أسطر، علامات اقتباس،
+ * محارف مخفية). بعض مفاتيح Google الجديدة مش بتبدأ بـ AIza، فمش بنرفضها هنا —
+ * بنسيب الخدمة نفسها هي اللي تحكم.
+ */
+export function normalizeAiKey(input) {
+  return String(input || '')
+    .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+    .replace(/^["'`\s]+|["'`\s]+$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .replace(/\s+/g, '');
+}
+
 export function isValidKeyFormat(key) {
-  return /^AIza[0-9A-Za-z_-]{20,}$/.test(String(key || '').trim());
+  const raw = String(key || '').trim();
+  const value = normalizeAiKey(raw);
+  if (value.length < 20 || value.length > 200) return false;
+  if (/^https?:/i.test(value)) return false;
+  // الصيغ المعروفة لمفاتيح Google
+  if (/^(AIza|AQ\.)/.test(value)) return /^[A-Za-z0-9._-]+$/.test(value);
+  // أي صيغة تانية: نقبلها بس لو مفيش مسافات جوّه (المسافات غالباً نص مش مفتاح)
+  if (/\s/.test(raw)) return false;
+  return /^[A-Za-z0-9._-]{25,200}$/.test(value);
 }
 
 export function saveAiKey(key) {
-  const value = String(key || '').trim();
+  const value = normalizeAiKey(key);
   if (!isValidKeyFormat(value)) {
-    throw new AiError('المفتاح شكله مش صح — مفاتيح Gemini بتبدأ بـ AIza وطولها حوالي 39 حرف.', 'bad-key-format');
+    throw new AiError(
+      'المفتاح شكله ناقص أو فيه مسافات. انسخه كامل من Google AI Studio (بيبدأ بـ AIza، وساعات AQ.) والصقه لوحده.',
+      'bad-key-format'
+    );
   }
   try {
     localStorage.setItem(KEY_STORAGE, value);
@@ -237,17 +261,67 @@ const RESPONSE_SCHEMA = {
 };
 
 function httpMessage(status, payload) {
-  const detail = String(payload?.error?.message || '');
-  const invalidKey = /api key|credential/i.test(detail);
+  const detail = String(payload?.error?.message || '').trim();
+  const invalidKey = /api key not valid|invalid api key|api key expired|incorrect api key|credential/i.test(detail);
+  const disabled = /has not been used|is disabled|enable it|service_disabled|api has not been enabled/i.test(detail);
+  const restricted = /referer|referrer|ip address|blocked/i.test(detail);
 
-  if (status === 400 && invalidKey) return 'مفتاح Gemini غير صحيح. راجع المفتاح من «حسابي» وجرّب تاني.';
+  if (invalidKey) {
+    return 'المفتاح غير صحيح أو متوقف. اعمل مفتاح جديد من Google AI Studio (aistudio.google.com/app/apikey) والصقه كامل من غير مسافات.';
+  }
+  if (disabled) {
+    return 'خدمة Gemini مش مفعّلة على المشروع بتاع المفتاح ده. افتح AI Studio واعمل مفتاح من مشروع جديد، أو فعّل Generative Language API من Google Cloud.';
+  }
+  if (status === 403 && restricted) {
+    return 'المفتاح ده مقيّد (HTTP referrers / IP). شيل التقييد من Google Cloud Console أو اعمل مفتاح جديد من غير قيود.';
+  }
   if (status === 400) return 'الطلب مش مفهوم من الخدمة. جرّب صورة تانية أو أصغر.';
   if (status === 401 || status === 403) return 'المفتاح مش مفعّل أو الحساب موقوف. اتأكد من Google AI Studio.';
-  if (status === 404) return 'الموديل مش متاح على المفتاح ده. حدّث التطبيق أو جرّب مفتاح تاني.';
+  if (status === 404) return 'الموديل مش متاح على المفتاح ده. اعمل مفتاح جديد أو حدّث التطبيق.';
   if (status === 413) return 'الصورة كبيرة على الخدمة. صوّرها بجودة أقل وجرّب.';
   if (status === 429) return 'وصلت لحد الاستخدام المجاني — استنى دقيقة وجرّب تاني.';
   if (status >= 500) return 'خدمة Gemini مش متاحة دلوقتي. جرّب بعد شوية.';
+  if (detail) return `حصلت مشكلة من خدمة Gemini (${status}): ${detail.slice(0, 160)}`;
   return 'حصلت مشكلة في الاتصال بالخدمة. جرّب تاني.';
+}
+
+const REQUEST_TIMEOUT = 45000;
+
+function delay(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+/**
+ * fetch بمهلة واضحة، مع تمرير إلغاء المستخدم.
+ * بيرمي خطأ اسمه TimeoutError لو الخدمة اتأخرت.
+ */
+async function fetchWithTimeout(url, options, userSignal) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT);
+  const forwardAbort = () => controller.abort();
+
+  if (userSignal) {
+    if (userSignal.aborted) controller.abort();
+    else userSignal.addEventListener('abort', forwardAbort, { once: true });
+  }
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) {
+      const timeoutError = new Error('request-timeout');
+      timeoutError.name = 'TimeoutError';
+      throw timeoutError;
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+    userSignal?.removeEventListener?.('abort', forwardAbort);
+  }
 }
 
 async function callGemini({ parts, generationConfig, signal }) {
@@ -257,40 +331,64 @@ async function callGemini({ parts, generationConfig, signal }) {
     throw new AiError('محتاج مفتاح Gemini الأول — تقدر تضيفه من هنا أو من صفحة «حسابي».', 'no-key');
   }
 
-  const headers = { 'Content-Type': 'application/json' };
-  if (!proxy) headers['x-goog-api-key'] = key;
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.25,
+      thinkingConfig: { thinkingBudget: 0 },
+      ...generationConfig
+    }
+  });
 
-  let response;
-  try {
-    response = await fetch(proxy || ENDPOINT, {
-      method: 'POST',
-      headers,
-      signal,
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.25,
-          thinkingConfig: { thinkingBudget: 0 },
-          ...generationConfig
-        }
-      })
-    });
-  } catch (error) {
-    if (error.name === 'AbortError') throw error;
-    throw new AiError('مش قادر أوصل لخدمة Gemini. اتأكد من النت وجرّب تاني.', 'network');
+  /*
+   * الطلب المباشر لـ Google بيتعمل بـ:
+   *  - المفتاح في الـ query (?key=) بدل هيدر مخصص
+   *  - Content-Type: text/plain
+   * كده الطلب يبقى «simple request» ومش محتاج CORS preflight (OPTIONS)،
+   * وده بيفك مشكلة الشبكات/البروكسيات على الموبايل اللي بتفشل في الـ preflight.
+   * Google بتقرأ الـ body كـ JSON عادي رغم نوع المحتوى.
+   */
+  const directUrl = `${ENDPOINT}?key=${encodeURIComponent(key)}`;
+  const url = proxy || directUrl;
+  const headers = proxy
+    ? { 'Content-Type': 'application/json' }
+    : { 'Content-Type': 'text/plain' };
+
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    let response;
+    try {
+      response = await fetchWithTimeout(url, { method: 'POST', headers, body }, signal);
+    } catch (error) {
+      if (error?.name === 'AbortError' && signal?.aborted) throw error;
+      lastError = error;
+      if (attempt < 2 && !signal?.aborted) {
+        await delay(700);
+        continue;
+      }
+      break;
+    }
+
+    const raw = await response.text();
+    let payload = null;
+    try {
+      payload = raw ? JSON.parse(raw) : null;
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) throw new AiError(httpMessage(response.status, payload), `http-${response.status}`);
+    if (!payload) throw new AiError('رد غير متوقع من الخدمة. جرّب تاني.', 'bad-response');
+    return payload;
   }
 
-  const raw = await response.text();
-  let payload = null;
-  try {
-    payload = raw ? JSON.parse(raw) : null;
-  } catch {
-    payload = null;
+  if (lastError?.name === 'TimeoutError') {
+    throw new AiError('خدمة Gemini اتأخرت في الرد. جرّب صورة أصغر أو جرّب تاني بعد شوية.', 'timeout');
   }
-
-  if (!response.ok) throw new AiError(httpMessage(response.status, payload), `http-${response.status}`);
-  if (!payload) throw new AiError('رد غير متوقع من الخدمة. جرّب تاني.', 'bad-response');
-  return payload;
+  throw new AiError(
+    'مش قادر أوصل لخدمة Gemini. شيل أي قيود على المفتاح (HTTP referrers / IP)، واقفل الـ VPN أو مانع الإعلانات، أو جرّب شبكة تانية وبعدين جرّب تاني.',
+    'network'
+  );
 }
 
 function extractText(payload) {
