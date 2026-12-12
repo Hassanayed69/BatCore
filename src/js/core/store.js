@@ -25,7 +25,10 @@ const DEFAULT_STATE = {
     goal: 'cut',
     pace: 'moderate'
   },
-  settings: { theme: 'auto' },
+  settings: {
+    theme: 'auto',
+    prayer: { method: 5, location: null, ramadan: 'auto' }
+  },
   diary: {},
   weights: [],
   customFoods: [],
@@ -424,6 +427,18 @@ export function getSettings() {
 
 export function setTheme(theme) {
   update(() => { state.settings.theme = theme; });
+}
+
+const PRAYER_DEFAULTS = { method: 5, location: null, ramadan: 'auto' };
+
+export function getPrayerSettings() {
+  return { ...PRAYER_DEFAULTS, ...(state.settings.prayer || {}) };
+}
+
+export function savePrayerSettings(patch) {
+  update(() => {
+    state.settings.prayer = { ...getPrayerSettings(), ...(patch || {}) };
+  });
 }
 
 export function exportJSON() {

@@ -2,12 +2,14 @@ import {
   addWeight,
   exportJSON,
   getProfile,
+  getPrayerSettings,
   getSettings,
   getState,
   getTarget,
   importJSON,
   resetAll,
   saveProfile,
+  savePrayerSettings,
   setTheme
 } from '../core/store.js';
 import {
@@ -32,6 +34,7 @@ import {
   saveAiProxy,
   testAiConnection
 } from '../services/ai.js';
+import { CITY_PRESETS, PRAYER_METHODS, detectLocation } from '../services/prayer.js';
 import { openOnboarding } from './onboarding.js';
 import { esc, icon, toast } from './dom.js';
 
@@ -208,6 +211,49 @@ function settingsCard() {
   </article>`;
 }
 
+function prayerSettingsCard() {
+  const settings = getPrayerSettings();
+  const location = settings.location;
+  const ramadan = settings.ramadan || 'auto';
+  const cityOptions = CITY_PRESETS.map((city) => `<option value="${esc(city.id)}" ${location?.source === 'city' && location?.label === city.name ? 'selected' : ''}>${esc(city.name)} — ${esc(city.country)}</option>`).join('');
+  const methodOptions = PRAYER_METHODS.map((method) => option(method.id, method.name, Number(settings.method))).join('');
+
+  return `<article class="card settings-card prayer-settings">
+    <header class="card-head">
+      <div><p class="eyebrow">التقويم والمواقيت</p><h3>مواقيت الصلاة والتاريخ الهجري</h3></div>
+      <span class="badge ${location ? 'badge-success' : 'badge-muted'}">${location ? `${icon('check')} مفعّل` : 'محتاج موقع'}</span>
+    </header>
+    <p class="settings-lead">${location ? `الموقع الحالي: <strong>${esc(location.label || 'موقعك')}</strong>` : 'حدّد موقعك عشان تظهر المواقيت والتاريخ الهجري في الرئيسية.'}</p>
+    <div class="setting-row">
+      <div><strong>الموقع</strong><small>بيتحفظ على جهازك بس. استخدم GPS أو اختار مدينة من تحت.</small></div>
+      <div class="setting-actions">
+        <button type="button" class="btn btn-soft btn-sm" id="prayer-locate">${icon('target')} موقعي</button>
+        ${location ? `<button type="button" class="btn btn-ghost btn-sm danger-text" id="prayer-clear">${icon('trash')} مسح</button>` : ''}
+      </div>
+    </div>
+    <div class="setting-row">
+      <div><strong>المدينة</strong><small>لو تحديد الموقع مش متاح أو مش دقيق.</small></div>
+      <div class="prayer-city-inline">
+        <select id="prayer-city" aria-label="المدينة">${cityOptions}</select>
+        <button type="button" class="btn btn-soft btn-sm" id="prayer-city-save">${icon('check')} حفظ</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div><strong>طريقة الحساب</strong><small>اختار الطريقة المعتمدة في بلدك.</small></div>
+      <select id="prayer-method" aria-label="طريقة حساب المواقيت">${methodOptions}</select>
+    </div>
+    <div class="setting-row">
+      <div><strong>وضع رمضان</strong><small>تلقائي بيعتمد على الشهر الهجري من الخدمة، وتقدر تفعّله أو توقفه يدوي.</small></div>
+      <div class="segmented" role="group" aria-label="وضع رمضان">
+        <button type="button" data-ramadan-mode="auto" class="${ramadan === 'auto' ? 'is-active' : ''}">تلقائي</button>
+        <button type="button" data-ramadan-mode="on" class="${ramadan === 'on' ? 'is-active' : ''}">${icon('moon')} مفعّل</button>
+        <button type="button" data-ramadan-mode="off" class="${ramadan === 'off' ? 'is-active' : ''}">إيقاف</button>
+      </div>
+    </div>
+    <p class="fine-print">${icon('info')} المواقيت من Aladhan API والتاريخ الهجري تقويمي (بيختلف يوم عن الرؤية الشرعية). الموقع والإعدادات بيتحفظوا محلياً في بيانات التطبيق.</p>
+  </article>`;
+}
+
 function bind(root) {
   const form = root.querySelector('#profile-form');
   const pace = form?.elements.pace;
@@ -331,6 +377,46 @@ function bind(root) {
     toast('عنوان السيرفر اتمسح', { type: 'info' });
     renderProfile();
   });
+
+  root.querySelector('#prayer-locate')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = `${icon('clock')} بنحدد موقعك…`;
+    try {
+      const location = await detectLocation();
+      savePrayerSettings({ location });
+      toast('حدّدنا موقعك — المواقيت هتظهر في الرئيسية', { type: 'success' });
+    } catch (error) {
+      button.disabled = false;
+      button.innerHTML = original;
+      toast(error.message || 'تعذر تحديد الموقع', { type: 'error', duration: 6200 });
+    }
+  });
+
+  root.querySelector('#prayer-clear')?.addEventListener('click', () => {
+    savePrayerSettings({ location: null });
+    toast('اتمسح الموقع — تقدر تحدد موقع تاني في أي وقت', { type: 'info' });
+  });
+
+  root.querySelector('#prayer-city-save')?.addEventListener('click', () => {
+    const city = CITY_PRESETS.find((item) => item.id === root.querySelector('#prayer-city')?.value);
+    if (!city) return;
+    savePrayerSettings({ location: { lat: city.lat, lng: city.lng, label: city.name, source: 'city' } });
+    toast(`تم اختيار ${city.name}`, { type: 'success' });
+  });
+
+  root.querySelector('#prayer-method')?.addEventListener('change', (event) => {
+    savePrayerSettings({ method: Number(event.target.value) });
+    toast('اتغيرت طريقة حساب المواقيت', { type: 'info', duration: 1800 });
+  });
+
+  root.querySelectorAll('[data-ramadan-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      savePrayerSettings({ ramadan: button.dataset.ramadanMode });
+      toast(button.dataset.ramadanMode === 'off' ? 'وضع رمضان متوقف' : 'وضع رمضان اتضبط', { type: 'info', duration: 1800 });
+    });
+  });
 }
 
 export function renderProfile() {
@@ -348,6 +434,7 @@ export function renderProfile() {
       ${targetsCard(target, profile)}
     </div>
     ${settingsCard()}
+    ${prayerSettingsCard()}
     ${aiSettingsCard()}
     <div class="disclaimer">
       ${icon('info')}

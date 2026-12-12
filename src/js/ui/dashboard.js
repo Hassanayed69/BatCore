@@ -1,11 +1,13 @@
 import {
   currentStreak,
   getDay,
+  getPrayerSettings,
   getSession,
   getState,
   getTarget,
   getWater,
   latestWeight,
+  savePrayerSettings,
   setWater,
   totalsFor,
   weightChange
@@ -20,8 +22,23 @@ import {
 } from '../core/dates.js';
 import { getPlan, dayForDate } from '../services/plans.js';
 import { sessionStats } from '../core/workout.js';
+import {
+  CITY_PRESETS,
+  currentMinutes,
+  detectLocation,
+  fastingInfo,
+  formatCountdown,
+  getCachedPrayerDay,
+  getPrayerDay,
+  hijriLabel,
+  methodLabel,
+  minutesUntil,
+  nextPrayer,
+  prayerRows,
+  ramadanActive
+} from '../services/prayer.js';
 import { barChart, sparkline } from './charts.js';
-import { esc, icon, pct, progress, ringStyle } from './dom.js';
+import { esc, icon, pct, progress, ringStyle, toast } from './dom.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -261,6 +278,224 @@ function insightStrip(target, totals, profile) {
   </div>`;
 }
 
+/* ------------------------------------------------------ prayer + hijri */
+
+let prayerTicker = null;
+let prayerToken = 0;
+
+function prayerCard() {
+  const settings = getPrayerSettings();
+  const label = settings.location
+    ? `${icon('pin')} ${esc(settings.location.label || 'موقعك')}`
+    : 'محتاج موقع';
+  return `<article class="card prayer-card" id="prayer-card">
+    <header class="card-head">
+      <div><p class="eyebrow">Aladhan API</p><h2>مواقيت الصلاة</h2></div>
+      <span class="badge badge-muted" data-prayer-badge>${label}</span>
+    </header>
+    <div class="prayer-body" data-prayer-body>
+      <p class="prayer-loading">${icon('clock')} بنجيب المواقيت…</p>
+    </div>
+  </article>`;
+}
+
+function prayerSetupBody() {
+  const cities = CITY_PRESETS.map((city) => `<option value="${esc(city.id)}">${esc(city.name)} — ${esc(city.country)}</option>`).join('');
+  return `<div class="prayer-setup">
+    <span class="prayer-setup-icon">${icon('pin')}</span>
+    <div><strong>حدّد موقعك عشان نجيب المواقيت بدقة</strong><p>موقعك بيتحفظ على جهازك بس، والطلب بيروح لخدمة Aladhan مباشرة.</p></div>
+  </div>
+  <div class="prayer-setup-actions">
+    <button type="button" class="btn btn-primary btn-sm" data-prayer-locate>${icon('target')} استخدم موقعي الحالي</button>
+    <div class="prayer-city-form">
+      <label class="field"><span>أو اختار مدينة</span><select data-prayer-city>${cities}</select></label>
+      <button type="button" class="btn btn-soft btn-sm" data-prayer-city-save>${icon('check')} حفظ</button>
+    </div>
+  </div>
+  <p class="prayer-status" data-prayer-status></p>`;
+}
+
+function bindPrayerSetup(body) {
+  body.querySelector('[data-prayer-locate]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const status = body.querySelector('[data-prayer-status]');
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = `${icon('clock')} بنحدد موقعك…`;
+    if (status) {
+      status.textContent = 'لو المتصفح طلب إذن الموقع، اسمح بيه.';
+      status.dataset.type = '';
+    }
+    try {
+      const location = await detectLocation();
+      savePrayerSettings({ location });
+      toast('حدّدنا موقعك — بنجيب المواقيت', { type: 'success' });
+    } catch (error) {
+      button.disabled = false;
+      button.innerHTML = original;
+      if (status) {
+        status.textContent = error.message;
+        status.dataset.type = 'error';
+      }
+    }
+  });
+
+  body.querySelector('[data-prayer-city-save]')?.addEventListener('click', () => {
+    const city = CITY_PRESETS.find((item) => item.id === body.querySelector('[data-prayer-city]')?.value);
+    if (!city) return;
+    savePrayerSettings({ location: { lat: city.lat, lng: city.lng, label: city.name, source: 'city' } });
+    toast(`بنعرض مواقيت ${city.name}`, { type: 'success' });
+  });
+}
+
+function prayerLoadingBody(label) {
+  return `<p class="prayer-loading">${icon('clock')} بنجيب مواقيت ${esc(label || 'موقعك')}…</p>`;
+}
+
+function ramadanBlock(day) {
+  const fasting = fastingInfo(day);
+  const text = fasting.phase === 'done'
+    ? `الإفطار كان الساعة ${fasting.iftar || '—'} — تقبل الله`
+    : `${fasting.label} ${formatCountdown(minutesUntil(day, fasting.targetMinutes))}`;
+  return `<div class="ramadan-block">
+    <div class="ramadan-head">
+      <strong>${icon('moon')} وضع رمضان</strong>
+      <span class="badge badge-accent">${icon('flame')} صيام</span>
+    </div>
+    <div class="ramadan-times">
+      <div><span>السحور لحد (الإمساك)</span><strong>${esc(fasting.imsak || '—')}</strong><small>الفجر ${esc(day.timings.fajr || '—')}</small></div>
+      <div><span>الإفطار (المغرب)</span><strong>${esc(fasting.iftar || '—')}</strong><small>${fasting.phase === 'done' ? 'تقبل الله' : 'أذان المغرب'}</small></div>
+    </div>
+    <p class="ramadan-countdown">${icon('clock')} <span data-ramadan-text>${text}</span></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-soft btn-sm" data-add-food data-meal="breakfast">${icon('sun')} سجّل السحور</button>
+      <button type="button" class="btn btn-primary btn-sm" data-add-food data-meal="dinner">${icon('moon')} سجّل الفطار</button>
+    </div>
+  </div>`;
+}
+
+function prayerLoadedBody(day, settings) {
+  const rows = prayerRows(day);
+  const next = nextPrayer(day);
+  const now = currentMinutes(day);
+  const ramadan = ramadanActive(day.hijri, settings.ramadan);
+  const nextLabel = next.tomorrow ? 'فجر بكرة' : next.name;
+  const countdown = formatCountdown(minutesUntil(day, next.targetMinutes));
+  const chips = rows.map((row) => {
+    const isNext = !next.tomorrow && row.id === next.id;
+    const isPast = row.minutes <= now;
+    return `<div class="prayer-chip${isNext ? ' is-next' : ''}${isPast && !isNext ? ' is-past' : ''}">
+      <span class="prayer-chip-icon">${icon(row.icon)}</span>
+      <strong>${esc(row.name)}</strong>
+      <span class="prayer-chip-time">${esc(row.time)}</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="prayer-hero">
+    <span class="prayer-hero-icon">${icon(next.tomorrow ? 'moon' : next.icon)}</span>
+    <div class="prayer-hero-main">
+      <p class="eyebrow">الصلاة الجاية</p>
+      <h3>${esc(nextLabel)} <small>${esc(next.time)}</small></h3>
+      <p class="prayer-countdown"><span data-next-countdown>باقي ${esc(countdown)}</span></p>
+    </div>
+    <div class="prayer-date">
+      <span>${esc(hijriLabel(day.hijri) || '—')}</span>
+      <small>${esc(settings.location?.label || '')}</small>
+    </div>
+  </div>
+  <div class="prayer-strip">${chips}</div>
+  ${ramadan ? ramadanBlock(day) : ''}
+  <div class="prayer-foot">
+    <span>${icon('info')} ${esc(methodLabel(settings.method))}${day.stale ? ' · نسخة محفوظة' : ''}</span>
+    <button type="button" class="link-btn" data-nav="profile">الإعدادات</button>
+  </div>`;
+}
+
+function refreshPrayerCountdown(card, day, settings) {
+  const next = nextPrayer(day);
+  if (!next) return;
+  const key = `${next.id}:${next.tomorrow ? 't' : 'n'}`;
+  if (card.dataset.nextKey !== key) {
+    renderPrayerLoaded(card, day, settings);
+    return;
+  }
+  const nextEl = card.querySelector('[data-next-countdown]');
+  if (nextEl) nextEl.textContent = `باقي ${formatCountdown(minutesUntil(day, next.targetMinutes))}`;
+  const ramadanEl = card.querySelector('[data-ramadan-text]');
+  if (ramadanEl && ramadanActive(day.hijri, settings.ramadan)) {
+    const fasting = fastingInfo(day);
+    ramadanEl.textContent = fasting.phase === 'done'
+      ? `الإفطار كان الساعة ${fasting.iftar || '—'} — تقبل الله`
+      : `${fasting.label} ${formatCountdown(minutesUntil(day, fasting.targetMinutes))}`;
+  }
+}
+
+function startPrayerTicker(card, day, settings) {
+  window.clearInterval(prayerTicker);
+  prayerTicker = window.setInterval(() => {
+    if (!card.isConnected) {
+      window.clearInterval(prayerTicker);
+      prayerTicker = null;
+      return;
+    }
+    if (day.dateKey !== todayKey()) {
+      renderHome();
+      return;
+    }
+    refreshPrayerCountdown(card, day, settings);
+  }, 20000);
+}
+
+function renderPrayerLoaded(card, day, settings) {
+  const body = card.querySelector('[data-prayer-body]');
+  const badge = card.querySelector('[data-prayer-badge]');
+  const next = nextPrayer(day);
+  if (!body || !next) return;
+  card.dataset.nextKey = `${next.id}:${next.tomorrow ? 't' : 'n'}`;
+  if (badge) badge.innerHTML = `${icon('calendar')} ${esc(hijriLabel(day.hijri) || 'التاريخ الهجري')}`;
+  body.innerHTML = prayerLoadedBody(day, settings);
+  startPrayerTicker(card, day, settings);
+}
+
+async function mountPrayerCard(root) {
+  const card = root.querySelector('#prayer-card');
+  if (!card) return;
+  const token = ++prayerToken;
+  window.clearInterval(prayerTicker);
+  prayerTicker = null;
+  const settings = getPrayerSettings();
+  const body = card.querySelector('[data-prayer-body]');
+  if (!body) return;
+
+  if (!settings.location) {
+    body.innerHTML = prayerSetupBody();
+    bindPrayerSetup(body);
+    const badge = card.querySelector('[data-prayer-badge]');
+    if (badge) badge.textContent = 'محتاج موقع';
+    return;
+  }
+
+  body.innerHTML = prayerLoadingBody(settings.location.label);
+  const cached = getCachedPrayerDay({ location: settings.location, method: settings.method });
+  if (cached && token === prayerToken && card.isConnected) {
+    renderPrayerLoaded(card, cached, settings);
+    return;
+  }
+  try {
+    const day = await getPrayerDay({ location: settings.location, method: settings.method });
+    if (token !== prayerToken || !card.isConnected) return;
+    renderPrayerLoaded(card, day, settings);
+  } catch (error) {
+    if (token !== prayerToken || !card.isConnected) return;
+    body.innerHTML = `<div class="prayer-error">${icon('info')}<div><strong>تعذر جلب المواقيت</strong><p>${esc(error.message)}</p></div></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-soft btn-sm" data-prayer-retry>${icon('undo')} جرّب تاني</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-nav="profile">${icon('edit')} الإعدادات</button>
+      </div>`;
+    body.querySelector('[data-prayer-retry]')?.addEventListener('click', () => mountPrayerCard(root));
+  }
+}
+
 function bindWater(root) {
   root.querySelectorAll('[data-water-set]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -300,9 +535,11 @@ export function renderHome() {
       ${mealsCard()}
       ${weekChartCard(target)}
     </div>
+    ${prayerCard()}
     ${tipCard(target)}
     <p class="fine-print dashboard-note">${icon('info')} الأرقام تقديرية مبنية على بياناتك ومعادلة Mifflin-St Jeor. استشر مختص قبل أي تغيير كبير.</p>
   </div>`;
 
   bindWater(root);
+  mountPrayerCard(root);
 }

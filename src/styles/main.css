@@ -4297,3 +4297,210 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   .ai-key-state .link-btn { margin-inline-start: 18px; }
 }
 
+
+/* --------------------------------------------------------------------------
+   Prayer times + Hijri date
+   -------------------------------------------------------------------------- */
+
+.prayer-card::before { background: var(--sky); }
+.prayer-body { display: grid; gap: 12px; }
+
+.prayer-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.prayer-loading .icon { width: 16px; height: 16px; }
+
+.prayer-setup {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.prayer-setup-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.prayer-setup-icon .icon { width: 18px; height: 18px; }
+.prayer-setup strong { display: block; font-size: 12.5px; }
+.prayer-setup p { margin-top: 3px; font-size: 10.5px; line-height: 1.6; color: var(--ink-3); }
+
+.prayer-setup-actions { display: grid; gap: 10px; }
+.prayer-city-form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.prayer-city-form .field { flex: 1 1 190px; }
+.prayer-status { margin: 0; min-height: 16px; font-size: 10.5px; color: var(--ink-3); }
+.prayer-status[data-type="error"] { color: var(--coral); }
+
+.prayer-hero {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.prayer-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink-invert);
+}
+.prayer-hero-icon .icon { width: 22px; height: 22px; }
+.prayer-hero-main { flex: 1; min-width: 0; }
+.prayer-hero-main h3 { display: flex; align-items: baseline; gap: 7px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.prayer-hero-main h3 small { font-family: var(--font-num); font-size: 15px; font-weight: 600; color: var(--ink-3); }
+.prayer-countdown { margin: 2px 0 0; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.prayer-date { display: flex; flex-direction: column; gap: 2px; text-align: end; flex: 0 0 auto; }
+.prayer-date span { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+.prayer-date small { font-size: 9.5px; color: var(--ink-3); }
+
+.prayer-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.prayer-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  text-align: center;
+}
+.prayer-chip-icon { display: inline-flex; color: var(--ink-3); }
+.prayer-chip-icon .icon { width: 15px; height: 15px; }
+.prayer-chip strong { font-size: 10.5px; font-weight: 600; }
+.prayer-chip-time { font-family: var(--font-num); font-size: 13.5px; font-weight: 600; }
+.prayer-chip.is-past { opacity: 0.55; }
+.prayer-chip.is-next {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink-invert);
+  box-shadow: var(--shadow-xs);
+}
+.prayer-chip.is-next .prayer-chip-icon,
+.prayer-chip.is-next .prayer-chip-time { color: var(--ink-invert); }
+
+.ramadan-block {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--carb) 13%, transparent), transparent 62%),
+    var(--surface-2);
+}
+.ramadan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ramadan-head strong { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.ramadan-head .icon { width: 16px; height: 16px; }
+.ramadan-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ramadan-times > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.ramadan-times span { font-size: 9.5px; color: var(--ink-3); }
+.ramadan-times strong { font-family: var(--font-num); font-size: 21px; line-height: 1.1; }
+.ramadan-times small { font-size: 9px; color: var(--ink-3); }
+.ramadan-countdown {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.ramadan-countdown .icon { width: 14px; height: 14px; flex: 0 0 auto; }
+
+.prayer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+.prayer-foot > span { display: inline-flex; align-items: center; gap: 5px; }
+.prayer-foot .icon { width: 13px; height: 13px; }
+
+.prayer-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.prayer-error > .icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; color: var(--coral); }
+.prayer-error strong { display: block; font-size: 12px; }
+.prayer-error p { margin-top: 2px; font-size: 10.5px; line-height: 1.6; color: var(--ink-3); }
+
+.prayer-settings .settings-lead { margin-bottom: 4px; }
+.prayer-settings select {
+  min-height: 38px;
+  max-width: 260px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+}
+.prayer-settings select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.prayer-city-inline { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+
+@media (max-width: 960px) {
+  .prayer-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .prayer-hero { flex-wrap: wrap; }
+  .prayer-date { width: 100%; flex-direction: row; align-items: baseline; gap: 8px; text-align: start; }
+  .prayer-date small { margin-inline-start: auto; }
+}
+
+@media (max-width: 430px) {
+  .prayer-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ramadan-times { grid-template-columns: 1fr; }
+  .prayer-city-form .btn { flex: 1 1 auto; }
+  .prayer-settings select { max-width: 100%; width: 100%; }
+  .prayer-city-inline { width: 100%; }
+  .prayer-city-inline select { flex: 1 1 auto; }
+}
