@@ -24,16 +24,22 @@ import { getPlan, dayForDate } from '../services/plans.js';
 import { sessionStats } from '../core/workout.js';
 import {
   CITY_PRESETS,
+  approximateRamadanDays,
   currentMinutes,
+  daysUntil,
   detectLocation,
   fastingInfo,
   formatCountdown,
+  formatGregorianDate,
   getCachedPrayerDay,
+  getCachedRamadanStart,
   getPrayerDay,
+  getRamadanStart,
   hijriLabel,
   methodLabel,
   minutesUntil,
   nextPrayer,
+  nextRamadanYear,
   prayerRows,
   ramadanActive
 } from '../services/prayer.js';
@@ -374,6 +380,54 @@ function ramadanBlock(day) {
   </div>`;
 }
 
+function ramadanEtaMarkup(days, { year, startKey = '', approximate = false } = {}) {
+  const headline = days > 0
+    ? `فاضل <strong>${days}</strong> يوم على رمضان ${year}`
+    : `رمضان ${year} على الأبواب`;
+  const hint = approximate || !startKey
+    ? 'الموعد تقريبي وبيتأكد من التقويم'
+    : `يبدأ ${formatGregorianDate(startKey)} — جهّز خطتك من دلوقتي`;
+  return `<span class="ramadan-eta-icon">${icon('moon')}</span>
+    <div class="ramadan-eta-main">
+      <p>${headline}</p>
+      <small>${esc(hint)}</small>
+    </div>`;
+}
+
+function ramadanEtaBlock(day) {
+  if (!nextRamadanYear(day.hijri)) return '';
+  return `<div class="ramadan-eta" data-ramadan-eta>
+    <span class="ramadan-eta-icon">${icon('moon')}</span>
+    <div class="ramadan-eta-main"><p>بنجيب عدّاد رمضان…</p></div>
+  </div>`;
+}
+
+function hydrateRamadanEta(card, day) {
+  const el = card.querySelector('[data-ramadan-eta]');
+  if (!el) return;
+  const year = nextRamadanYear(day.hijri);
+  if (!year) {
+    el.remove();
+    return;
+  }
+  const paintExact = (startKey) => {
+    if (!startKey || !el.isConnected) return;
+    const days = daysUntil(startKey);
+    if (days === null) return;
+    el.innerHTML = ramadanEtaMarkup(days, { year, startKey });
+  };
+  const cached = getCachedRamadanStart(year);
+  if (cached) {
+    paintExact(cached);
+    return;
+  }
+  const approximate = approximateRamadanDays(day.hijri);
+  if (approximate !== null) {
+    el.innerHTML = ramadanEtaMarkup(approximate, { year, approximate: true });
+  }
+  getRamadanStart(year).then(paintExact);
+}
+
 function prayerLoadedBody(day, settings) {
   const rows = prayerRows(day);
   const next = nextPrayer(day);
@@ -404,7 +458,7 @@ function prayerLoadedBody(day, settings) {
     </div>
   </div>
   <div class="prayer-strip">${chips}</div>
-  ${ramadan ? ramadanBlock(day) : ''}
+  ${ramadan ? ramadanBlock(day) : ramadanEtaBlock(day)}
   <div class="prayer-foot">
     <span>${icon('info')} ${esc(methodLabel(settings.method))}${day.stale ? ' · نسخة محفوظة' : ''}</span>
     <button type="button" class="link-btn" data-nav="profile">الإعدادات</button>
@@ -454,6 +508,7 @@ function renderPrayerLoaded(card, day, settings) {
   card.dataset.nextKey = `${next.id}:${next.tomorrow ? 't' : 'n'}`;
   if (badge) badge.innerHTML = `${icon('calendar')} ${esc(hijriLabel(day.hijri) || 'التاريخ الهجري')}`;
   body.innerHTML = prayerLoadedBody(day, settings);
+  hydrateRamadanEta(card, day);
   startPrayerTicker(card, day, settings);
 }
 

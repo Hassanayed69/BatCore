@@ -4486,6 +4486,34 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 .prayer-city-inline { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 
+.ramadan-eta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--sky) 10%, transparent), transparent 65%),
+    var(--surface-2);
+}
+.ramadan-eta-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.ramadan-eta-icon .icon { width: 17px; height: 17px; }
+.ramadan-eta-main { min-width: 0; }
+.ramadan-eta-main p { margin: 0; font-size: 12px; color: var(--ink-2); }
+.ramadan-eta-main p strong { font-family: var(--font-num); font-size: 16px; color: var(--ink); }
+.ramadan-eta-main small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--ink-3); }
+
 @media (max-width: 960px) {
   .prayer-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

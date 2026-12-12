@@ -344,6 +344,120 @@ export function ramadanActive(hijri, mode = 'auto') {
   return Number(hijri?.monthNumber) === 9;
 }
 
+/* ----------------------------------------------------- ramadan countdown */
+
+const RAMADAN_CACHE_KEY = 'batcore.ramadan.targets.v1';
+const HIJRI_TO_GREGORIAN = 'https://api.aladhan.com/v1/hToG';
+
+/** السنة الهجرية اللي جاي فيها رمضان (null لو إحنا في رمضان بالفعل). */
+export function nextRamadanYear(hijri) {
+  const month = Number(hijri?.monthNumber);
+  const year = Number(hijri?.year);
+  if (!month || !year || month === 9) return null;
+  return month < 9 ? year : year + 1;
+}
+
+function utcDay(dateKey) {
+  const [year, month, day] = String(dateKey).split('-').map(Number);
+  if (!year || !month || !day) return NaN;
+  return Date.UTC(year, month - 1, day);
+}
+
+/** عدد الأيام من النهارده (بتوقيت الجهاز) لتاريخ معين. */
+export function daysUntil(dateKey) {
+  const target = utcDay(dateKey);
+  if (!Number.isFinite(target)) return null;
+  return Math.round((target - utcDay(todayKey())) / 86400000);
+}
+
+export function formatGregorianDate(dateKey) {
+  const time = utcDay(dateKey);
+  if (!Number.isFinite(time)) return '';
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(new Date(time));
+  } catch {
+    return dateKey;
+  }
+}
+
+/**
+ * تقدير تقريبي لعدد الأيام المتبقية على رمضان من التاريخ الهجري،
+ * بيستخدم كبديل فوري لو خدمة التحويل مش متاحة.
+ */
+export function approximateRamadanDays(hijri) {
+  const month = Number(hijri?.monthNumber);
+  const day = Number(hijri?.day);
+  if (!month || !day || month === 9) return null;
+  const remaining = 29.5 - day;
+  const months = month < 9 ? 8 - month : 8 + (12 - month);
+  return Math.max(0, Math.ceil(remaining + months * 29.5 + 1));
+}
+
+function readRamadanCache() {
+  try {
+    const raw = localStorage.getItem(RAMADAN_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') return parsed;
+  } catch {
+    /* تجاهل */
+  }
+  return {};
+}
+
+function writeRamadanCache(cache) {
+  try {
+    const today = todayKey();
+    Object.keys(cache).forEach((year) => {
+      if (!cache[year]?.start || cache[year].start < today) delete cache[year];
+    });
+    localStorage.setItem(RAMADAN_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    /* التخزين ممتلئ أو ممنوع */
+  }
+}
+
+export function getCachedRamadanStart(year) {
+  if (!year) return null;
+  return readRamadanCache()[year]?.start || null;
+}
+
+/** تاريخ 1 رمضان بالميلادي (YYYY-MM-DD) من Aladhan مع كاش محلي. */
+export async function getRamadanStart(year) {
+  if (!year) return null;
+  const cache = readRamadanCache();
+  if (cache[year]?.start) return cache[year].start;
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  try {
+    const response = await fetch(`${HIJRI_TO_GREGORIAN}/01-09-${year}`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) throw new Error('bad-response');
+    const payload = await response.json();
+    const gregorian = payload?.data?.gregorian;
+    if (!gregorian) throw new Error('bad-response');
+    const yearPart = String(gregorian.year || '').padStart(4, '0');
+    const monthPart = String(gregorian.month?.number ?? '').padStart(2, '0');
+    const dayPart = String(gregorian.day || '').padStart(2, '0');
+    const start = `${yearPart}-${monthPart}-${dayPart}`;
+    if (!Number.isFinite(utcDay(start))) throw new Error('bad-response');
+    cache[year] = { start, savedAt: Date.now() };
+    writeRamadanCache(cache);
+    return start;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /** مرحلة الصيام الحالية: سحور / صيام / خلص. */
 export function fastingInfo(day) {
   const timings = day?.timings || {};
