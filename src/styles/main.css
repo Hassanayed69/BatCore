@@ -1,7 +1,7 @@
-/* ==========================================================================
-   BatCORE — design system
-   Arabic-first, RTL, light + dark, responsive from 360px to widescreen.
-   ========================================================================== */
+
+
+
+
 
 :root {
   --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
@@ -96,9 +96,9 @@
   --shadow-lg: 0 36px 80px -34px rgba(0, 0, 0, 0.9);
 }
 
-/* --------------------------------------------------------------------------
-   Base
-   -------------------------------------------------------------------------- */
+
+
+
 
 *,
 *::before,
@@ -165,7 +165,7 @@ small { font-size: 0.78em; }
   pointer-events: none;
 }
 
-/* numbers get a tighter grotesk feel while Arabic still falls back cleanly */
+
 .ring-center strong,
 .calorie-numbers strong,
 .macro-row-head strong,
@@ -192,9 +192,9 @@ small { font-size: 0.78em; }
   font-variant-numeric: tabular-nums;
 }
 
-/* --------------------------------------------------------------------------
-   App shell
-   -------------------------------------------------------------------------- */
+
+
+
 
 .app {
   display: grid;
@@ -588,9 +588,9 @@ small { font-size: 0.78em; }
 
 .bottom-nav { display: none; }
 
-/* --------------------------------------------------------------------------
-   Buttons, badges, fields
-   -------------------------------------------------------------------------- */
+
+
+
 
 .btn {
   display: inline-flex;
@@ -913,9 +913,9 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .notice strong { display: block; color: var(--ink); font-size: 12.5px; }
 .notice p { font-size: 11.5px; color: var(--ink-3); }
 
-/* --------------------------------------------------------------------------
-   Shared cards, progress, page heads
-   -------------------------------------------------------------------------- */
+
+
+
 
 .card {
   position: relative;
@@ -1052,9 +1052,9 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .empty-state.compact { padding: 24px 16px; }
 .empty-state.compact .empty-icon { width: 42px; height: 42px; }
 
-/* --------------------------------------------------------------------------
-   Dashboard
-   -------------------------------------------------------------------------- */
+
+
+
 
 .dashboard { display: grid; gap: 20px; }
 
@@ -1129,7 +1129,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 
 .dashboard-note { margin-top: -4px; }
 
-/* calorie card */
+
 
 .calorie-card { overflow: hidden; }
 
@@ -1261,7 +1261,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 }
 .calorie-foot .icon { width: 13px; height: 13px; }
 
-/* workout card (contrast panel) */
+
 
 .workout-card {
   overflow: hidden;
@@ -1384,7 +1384,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 
 .workout-card.is-rest .btn-ghost { width: 100%; }
 
-/* water + weight mini cards */
+
 
 .water-card,
 .weight-card { padding: 18px; }
@@ -1498,7 +1498,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .weight-delta.down, .down { color: var(--success); }
 .weight-delta.up, .up { color: var(--carb); }
 
-/* meals card */
+
 
 .meal-list { display: grid; gap: 7px; }
 
@@ -1572,7 +1572,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .meal-plus .icon { width: 13px; height: 13px; }
 .meal-row:hover .meal-plus { color: var(--accent); border-color: var(--accent); }
 
-/* charts */
+
 
 .chart-card { overflow: hidden; }
 
@@ -1644,7 +1644,7 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .chart-empty p { color: var(--ink-3); font-size: 11px; }
 .chart-empty .btn { margin-top: 7px; }
 
-/* tip */
+
 
 .tip-card {
   display: flex;
@@ -1669,9 +1669,9 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .tip-card p { font-size: 12px; line-height: 1.65; color: var(--ink-2); }
 .tip-card .eyebrow { margin-bottom: 1px; }
 
-/* --------------------------------------------------------------------------
-   Food diary
-   -------------------------------------------------------------------------- */
+
+
+
 
 .food-page { display: grid; gap: 18px; }
 .train-page,
@@ -1930,9 +1930,9 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; }
 .food-tip strong { color: var(--ink); }
 :root[data-theme="dark"] .food-tip { background: rgba(255, 255, 255, 0.05); }
 
-/* --------------------------------------------------------------------------
-   Dialogs and sheets
-   -------------------------------------------------------------------------- */
+
+
+
 
 dialog {
   padding: 0;
@@ -2038,7 +2038,7 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 .onboard-hero h2 { font-size: 21px; font-weight: 700; line-height: 1.4; }
 .onboard-hero > p:last-child { max-width: 38ch; color: rgba(247, 247, 244, 0.62); font-size: 11.5px; }
 
-/* First-open welcome ------------------------------------------------------- */
+
 
 .welcome {
   width: min(760px, calc(100vw - 32px));
@@ -2130,9 +2130,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   color: rgba(247, 247, 244, 0.4);
 }
 
-/* --------------------------------------------------------------------------
-   Add-food sheet
-   -------------------------------------------------------------------------- */
+
+
+
 
 .food-search {
   position: relative;
@@ -2436,10 +2436,10 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 
 .meal-select { margin: 14px 0; }
 
-/* custom food form inside sheet */
+
 #custom-food-form .form-grid { gap: 12px; }
 
-/* scanner */
+
 
 .scan-stage {
   position: relative;
@@ -2531,9 +2531,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 .scanned-info small { margin-top: 2px; font-family: var(--font-num); font-size: 9.5px; color: var(--accent); }
 .micro-copy { margin-top: 8px; color: var(--ink-3); font-size: 9.5px; text-align: center; }
 
-/* --------------------------------------------------------------------------
-   Training
-   -------------------------------------------------------------------------- */
+
+
+
 
 .week-nav {
   display: flex;
@@ -3006,9 +3006,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   background: var(--accent);
 }
 
-/* --------------------------------------------------------------------------
-   Weight dialog & history
-   -------------------------------------------------------------------------- */
+
+
+
 
 .weight-history { margin-top: 16px; }
 .weight-list {
@@ -3032,9 +3032,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 .weight-row strong { font-size: 11.5px; }
 .weight-row .weight-delta { font-size: 9.5px; color: var(--ink-3); }
 
-/* --------------------------------------------------------------------------
-   Progress
-   -------------------------------------------------------------------------- */
+
+
+
 
 .stats-grid {
   display: grid;
@@ -3189,9 +3189,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 .history-check .icon { width: 12px; height: 12px; }
 
-/* --------------------------------------------------------------------------
-   Profile
-   -------------------------------------------------------------------------- */
+
+
+
 
 .profile-hero {
   display: flex;
@@ -3407,9 +3407,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 .disclaimer p { color: var(--ink-3); font-size: 10px; line-height: 1.75; }
 .disclaimer strong { color: var(--ink-2); }
 
-/* --------------------------------------------------------------------------
-   Rest timer
-   -------------------------------------------------------------------------- */
+
+
+
 
 .rest-timer {
   position: fixed;
@@ -3462,9 +3462,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   font-size: 10px;
 }
 
-/* --------------------------------------------------------------------------
-   Toasts
-   -------------------------------------------------------------------------- */
+
+
+
 
 .toast-root {
   position: fixed;
@@ -3511,9 +3511,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 .toast button:hover { background: rgba(255, 255, 255, 0.15); }
 
-/* --------------------------------------------------------------------------
-   Responsive
-   -------------------------------------------------------------------------- */
+
+
+
 
 @media (max-width: 1240px) {
   :root { --sidebar-w: 252px; }
@@ -3832,9 +3832,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   .profile-quick strong { font-size: 13px; }
 }
 
-/* --------------------------------------------------------------------------
-   Motion & print
-   -------------------------------------------------------------------------- */
+
+
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -3862,9 +3862,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   .card { break-inside: avoid; box-shadow: none; border-color: #ddd; }
 }
 
-/* --------------------------------------------------------------------------
-   Dark theme finishing touches
-   -------------------------------------------------------------------------- */
+
+
+
 
 :root[data-theme="dark"] body {
   background:
@@ -3949,9 +3949,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 :root[data-theme="dark"] .set-row input:focus { background: var(--surface); }
 :root[data-theme="dark"] .history-date { background: var(--surface-2); }
 
-/* --------------------------------------------------------------------------
-   AI food photo analysis
-   -------------------------------------------------------------------------- */
+
+
+
 
 .ai-modal { width: min(620px, calc(100vw - 32px)); }
 .ai-modal .dialog-panel { max-height: min(90dvh, 900px); }
@@ -3961,7 +3961,7 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   gap: 12px;
 }
 
-/* Key gate ---------------------------------------------------------------- */
+
 
 .ai-gate {
   display: grid;
@@ -4000,7 +4000,7 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 .ai-gate .fine-print { margin-top: 6px; text-align: start; }
 
-/* Pick a photo ------------------------------------------------------------ */
+
 
 .ai-drop {
   display: grid;
@@ -4136,7 +4136,7 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
   color: var(--accent);
 }
 
-/* Result ------------------------------------------------------------------ */
+
 
 .ai-result-top { display: flex; align-items: stretch; gap: 12px; }
 .ai-shot {
@@ -4210,12 +4210,12 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 .ai-note .icon { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 2px; }
 
-/* Shared button row ------------------------------------------------------- */
+
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 7px; }
 .btn-row .btn { flex: 1 1 auto; min-width: 0; }
 
-/* Profile settings card --------------------------------------------------- */
+
 
 .ai-settings { display: grid; gap: 12px; }
 .ai-settings .card-head { margin-bottom: 0; }
@@ -4298,9 +4298,9 @@ dialog[open]::backdrop { animation: fade-in 260ms ease both; }
 }
 
 
-/* --------------------------------------------------------------------------
-   Prayer times + Hijri date
-   -------------------------------------------------------------------------- */
+
+
+
 
 .prayer-card::before { background: var(--sky); }
 .prayer-body { display: grid; gap: 12px; }

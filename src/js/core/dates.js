@@ -2,7 +2,7 @@ const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأرب
 const AR_DAYS_SHORT = ['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5]; // السبت أول الأسبوع
+export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5]; 
 
 export function dateKey(date = new Date()) {
   const y = date.getFullYear();
@@ -28,7 +28,7 @@ export function todayKey() {
 
 export function weekIndex(dateOrKey) {
   const d = typeof dateOrKey === 'string' ? parseKey(dateOrKey) : dateOrKey;
-  return (d.getDay() + 1) % 7; // السبت = 0 ... الجمعة = 6
+  return (d.getDay() + 1) % 7; 
 }
 
 export function weekDates(key) {

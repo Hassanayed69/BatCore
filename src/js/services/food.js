@@ -99,7 +99,7 @@ export async function fetchByBarcode(code) {
       data = await response.json();
       if (data) break;
     } catch {
-      /* جرّب النسخة الاحتياطية من الـ API */
+      
     }
   }
   if (!data) {

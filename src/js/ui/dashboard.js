@@ -284,7 +284,7 @@ function insightStrip(target, totals, profile) {
   </div>`;
 }
 
-/* ------------------------------------------------------ prayer + hijri */
+
 
 let prayerTicker = null;
 let prayerToken = 0;

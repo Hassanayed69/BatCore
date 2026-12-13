@@ -381,7 +381,7 @@ export function openFoodDialog({ date, meal = 'breakfast', food = null } = {}) {
   if (food) renderDetail(food);
   else renderSearch(true);
   if (state.onboardingDone === false) {
-    // أول استخدام: الحساب لسه افتراضي، لكن الإضافة تظل متاحة.
+    
     toast('تقدر تظبط هدفك من صفحة «حسابي» في أي وقت', { type: 'info', duration: 2600 });
   }
 }

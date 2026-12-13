@@ -74,7 +74,7 @@ function updateHeader() {
   if (title) title.textContent = ctx.status === 'result' ? 'راجع النتيجة' : 'صوّر أكلك';
 }
 
-/* ------------------------------------------------------------------ الشاشات */
+
 
 function keyGate() {
   return `<div class="ai-gate">
@@ -202,7 +202,7 @@ function resultView() {
     </form>`;
 }
 
-/* ------------------------------------------------------------------ الربط */
+
 
 function bindKeyGate(body) {
   body.querySelector('#ai-key-form')?.addEventListener('submit', (event) => {
@@ -335,7 +335,7 @@ function bindResult(body) {
   });
 }
 
-/* ------------------------------------------------------------------ الدورة */
+
 
 function render() {
   const body = BODY();
@@ -417,6 +417,6 @@ export function initAiDialog() {
     controller?.abort();
   });
   if (hasAiKey()) {
-    // المفتاح موجود بالفعل — مفيش حاجة نعملها، بس بنبني الشاشة وقت الفتح.
+    
   }
 }

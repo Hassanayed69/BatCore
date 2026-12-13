@@ -161,7 +161,7 @@ function customExerciseCard(exercise, plan, dayIndex, session) {
   </article>`;
 }
 
-/* حالة اليوم: خطة اليوم الافتراضية، أو اليوم اللي المستخدم اختاره، أو تمرين حر */
+
 const hasExercises = (day) => Boolean(day && (day.ex || []).length);
 
 function sessionState(plan, date) {

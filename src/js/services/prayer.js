@@ -1,10 +1,10 @@
 import { todayKey } from '../core/dates.js';
 
-/**
- * مواقيت الصلاة والتاريخ الهجري عبر Aladhan API.
- * الطلبات مباشرة من المتصفح (GET بسيط بدون CORS preflight)،
- * والموقع والإعدادات بيتحفظوا محلياً في بيانات التطبيق.
- */
+
+
+
+
+
 
 const API_ROOT = 'https://api.aladhan.com/v1/timings';
 const CACHE_KEY = 'batcore.prayer.cache.v1';
@@ -68,7 +68,7 @@ const TIMING_ROWS = [
   { id: 'isha', key: 'isha', name: 'العشاء', icon: 'moon', prayer: true }
 ];
 
-/* --------------------------------------------------------------- helpers */
+
 
 function cleanTime(value) {
   const match = String(value || '').trim().match(/^(\d{1,2}):(\d{2})/);
@@ -86,7 +86,7 @@ function stripDiacritics(value) {
   return String(value || '').replace(/[\u064B-\u0652]/g, '').trim();
 }
 
-/** دقائق اليوم الحالية في توقيت المدينة (مش توقيت الجهاز). */
+
 function nowMinutes(timeZone) {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
@@ -117,7 +117,7 @@ function validLocation(location) {
   return { lat, lng };
 }
 
-/* ----------------------------------------------------------------- cache */
+
 
 function readCache() {
   try {
@@ -125,7 +125,7 @@ function readCache() {
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === 'object' && parsed.entries) return parsed;
   } catch {
-    /* تجاهل */
+    
   }
   return { v: 1, entries: {} };
 }
@@ -145,11 +145,11 @@ function writeCache(cache) {
     }
     localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
   } catch {
-    /* التخزين ممتلئ أو ممنوع */
+    
   }
 }
 
-/* --------------------------------------------------------------- request */
+
 
 function normalizeDay(dateKey, data) {
   const timings = data?.timings || {};
@@ -215,10 +215,10 @@ async function requestDay(dateKey, location, method) {
   }
 }
 
-/**
- * بترجع مواقيت يوم كامل من الكاش لو موجود، وإلا بتجيبها من Aladhan.
- * لو النت قطع والكاش موجود بترجع آخر نسخة مع stale=true.
- */
+
+
+
+
 export function getCachedPrayerDay({ location, method = 5, date = todayKey() } = {}) {
   const coords = validLocation(location);
   if (!coords) return null;
@@ -237,7 +237,7 @@ export async function getPrayerDay({ location, method = 5, date = todayKey() } =
   const cache = readCache();
   const cached = cache.entries[cacheKey];
 
-  // مواقيت اليوم نفسه مبتتغيرش — الكاش بيمنع أي طلبات متكررة.
+  
   if (cached?.day) return cached.day;
 
   try {
@@ -251,7 +251,7 @@ export async function getPrayerDay({ location, method = 5, date = todayKey() } =
   }
 }
 
-/* ------------------------------------------------------------- location */
+
 
 export function cityById(id) {
   return CITY_PRESETS.find((city) => city.id === id) || null;
@@ -287,7 +287,7 @@ export function detectLocation({ timeout = 12000 } = {}) {
   });
 }
 
-/* ---------------------------------------------------------------- timing */
+
 
 export function prayerRows(day) {
   const timings = day?.timings || {};
@@ -297,10 +297,10 @@ export function prayerRows(day) {
   }).filter((row) => row.minutes !== null && row.time);
 }
 
-/**
- * الصلاة الجاية (بدون الشروق). لو كل صلوات اليوم خلصت بترجع فجر بكرة
- * بنفس توقيت النهارده.
- */
+
+
+
+
 export function nextPrayer(day, now = new Date()) {
   const rows = prayerRows(day).filter((row) => row.prayer);
   if (!rows.length) return null;
@@ -311,13 +311,13 @@ export function nextPrayer(day, now = new Date()) {
   return { ...fajr, targetMinutes: fajr.minutes + DAY_MINUTES, tomorrow: true };
 }
 
-/** milliseconds متبقية لوقت معين (دقائق من بداية اليوم في توقيت المدينة). */
+
 export function minutesUntil(day, targetMinutes) {
   if (targetMinutes === null || targetMinutes === undefined) return 0;
   return Math.max(0, Math.round((Number(targetMinutes) - nowMinutes(day?.timezone)) * 60000));
 }
 
-/** دقائق اليوم الحالية في توقيت المدينة (للمقارنة مع المواقيت). */
+
 export function currentMinutes(day) {
   return nowMinutes(day?.timezone);
 }
@@ -344,12 +344,12 @@ export function ramadanActive(hijri, mode = 'auto') {
   return Number(hijri?.monthNumber) === 9;
 }
 
-/* ----------------------------------------------------- ramadan countdown */
+
 
 const RAMADAN_CACHE_KEY = 'batcore.ramadan.targets.v1';
 const HIJRI_TO_GREGORIAN = 'https://api.aladhan.com/v1/hToG';
 
-/** السنة الهجرية اللي جاي فيها رمضان (null لو إحنا في رمضان بالفعل). */
+
 export function nextRamadanYear(hijri) {
   const month = Number(hijri?.monthNumber);
   const year = Number(hijri?.year);
@@ -363,7 +363,7 @@ function utcDay(dateKey) {
   return Date.UTC(year, month - 1, day);
 }
 
-/** عدد الأيام من النهارده (بتوقيت الجهاز) لتاريخ معين. */
+
 export function daysUntil(dateKey) {
   const target = utcDay(dateKey);
   if (!Number.isFinite(target)) return null;
@@ -385,10 +385,10 @@ export function formatGregorianDate(dateKey) {
   }
 }
 
-/**
- * تقدير تقريبي لعدد الأيام المتبقية على رمضان من التاريخ الهجري،
- * بيستخدم كبديل فوري لو خدمة التحويل مش متاحة.
- */
+
+
+
+
 export function approximateRamadanDays(hijri) {
   const month = Number(hijri?.monthNumber);
   const day = Number(hijri?.day);
@@ -404,7 +404,7 @@ function readRamadanCache() {
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === 'object') return parsed;
   } catch {
-    /* تجاهل */
+    
   }
   return {};
 }
@@ -417,7 +417,7 @@ function writeRamadanCache(cache) {
     });
     localStorage.setItem(RAMADAN_CACHE_KEY, JSON.stringify(cache));
   } catch {
-    /* التخزين ممتلئ أو ممنوع */
+    
   }
 }
 
@@ -426,7 +426,7 @@ export function getCachedRamadanStart(year) {
   return readRamadanCache()[year]?.start || null;
 }
 
-/** تاريخ 1 رمضان بالميلادي (YYYY-MM-DD) من Aladhan مع كاش محلي. */
+
 export async function getRamadanStart(year) {
   if (!year) return null;
   const cache = readRamadanCache();
@@ -458,7 +458,7 @@ export async function getRamadanStart(year) {
   }
 }
 
-/** مرحلة الصيام الحالية: سحور / صيام / خلص. */
+
 export function fastingInfo(day) {
   const timings = day?.timings || {};
   const imsak = timings.imsak || timings.fajr || '';

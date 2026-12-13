@@ -74,7 +74,7 @@ export function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    /* التخزين ممتلئ أو ممنوع */
+    
   }
 }
 
@@ -301,10 +301,10 @@ export function ensureSession(date, planId, dayIndex) {
   return state.workouts[date];
 }
 
-/**
- * بيحدد تمرين اليوم باختيار المستخدم (يوم من الخطة أو -1 لتمرين حر).
- * تغيير اليوم بيمسح المجاميع القديمة عشان متتداخلش مع تمارين اليوم الجديد.
- */
+
+
+
+
 export function setSessionDay(date, planId, dayIndex) {
   return update(() => {
     const index = Number.isInteger(Number(dayIndex)) ? Number(dayIndex) : -1;

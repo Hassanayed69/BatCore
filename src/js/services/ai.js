@@ -1,13 +1,13 @@
 import { round } from '../core/calc.js';
 
-/*
- * تحليل صورة الأكل عن طريق Gemini.
- *
- * المفتاح بيتخزن في localStorage تحت مفتاح منفصل عن حالة التطبيق،
- * فمش بيطلع في نسخة الاحتياطي (export) ولا بيتبعت لأي مكان غير Google.
- * لو التطبيق اتنشر للعامة، الأفضل تحدد عنوان سيرفر وسيط (proxy) يحتفظ
- * بالمفتاح على السيرفر بدل المتصفح — نفس الكود بيدعم الاتنين.
- */
+
+
+
+
+
+
+
+
 
 const KEY_STORAGE = 'batcore.ai.key';
 const PROXY_STORAGE = 'batcore.ai.proxy';
@@ -27,7 +27,7 @@ export class AiError extends Error {
   }
 }
 
-/* ---------------------------------------------------------------- المفتاح */
+
 
 export function getAiKey() {
   try {
@@ -41,11 +41,11 @@ export function hasAiKey() {
   return Boolean(getAiKey());
 }
 
-/**
- * بينضّف المفتاح من أي حاجات بتطلع مع النسخ (مسافات، أسطر، علامات اقتباس،
- * محارف مخفية). بعض مفاتيح Google الجديدة مش بتبدأ بـ AIza، فمش بنرفضها هنا —
- * بنسيب الخدمة نفسها هي اللي تحكم.
- */
+
+
+
+
+
 export function normalizeAiKey(input) {
   return String(input || '')
     .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
@@ -59,9 +59,9 @@ export function isValidKeyFormat(key) {
   const value = normalizeAiKey(raw);
   if (value.length < 20 || value.length > 200) return false;
   if (/^https?:/i.test(value)) return false;
-  // الصيغ المعروفة لمفاتيح Google
+  
   if (/^(AIza|AQ\.)/.test(value)) return /^[A-Za-z0-9._-]+$/.test(value);
-  // أي صيغة تانية: نقبلها بس لو مفيش مسافات جوّه (المسافات غالباً نص مش مفتاح)
+  
   if (/\s/.test(raw)) return false;
   return /^[A-Za-z0-9._-]{25,200}$/.test(value);
 }
@@ -86,7 +86,7 @@ export function clearAiKey() {
   try {
     localStorage.removeItem(KEY_STORAGE);
   } catch {
-    /* تجاهل */
+    
   }
 }
 
@@ -96,7 +96,7 @@ export function maskAiKey(key = getAiKey()) {
   return `${key.slice(0, 6)}…${key.slice(-4)}`;
 }
 
-/* ------------------------------------------------------------- السيرفر الوسيط */
+
 
 export function getAiProxy() {
   try {
@@ -128,13 +128,13 @@ export function clearAiProxy() {
   try {
     localStorage.removeItem(PROXY_STORAGE);
   } catch {
-    /* تجاهل */
+    
   }
 }
 
 export const aiReady = () => hasAiKey() || hasAiProxy();
 
-/* ------------------------------------------------------------------ الصور */
+
 
 export function isImageFile(file) {
   return Boolean(file) && /^image\//i.test(file.type || '');
@@ -163,10 +163,10 @@ function loadViaObjectUrl(file) {
   });
 }
 
-/**
- * بيصغّر الصورة قبل ما يبعتها عشان يقلل حجم الطلب ووقت الرفع.
- * بيرجّع { mimeType, data } جاهزين لـ Gemini inlineData.
- */
+
+
+
+
 export async function imageToInlineData(file) {
   if (!isImageFile(file)) throw new AiError('الملف اللي اخترته مش صورة.', 'bad-file');
   if (file.size > MAX_IMAGE_BYTES) {
@@ -209,7 +209,7 @@ export async function imageToInlineData(file) {
   return { mimeType: 'image/jpeg', data: base64 };
 }
 
-/* -------------------------------------------------------------- طلب Gemini */
+
 
 const ANALYSIS_PROMPT = [
   'أنت مساعد تغذية دقيق، بتحلل صور أكل — خصوصاً الأكل المصري والعربي.',
@@ -291,10 +291,10 @@ function delay(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-/**
- * fetch بمهلة واضحة، مع تمرير إلغاء المستخدم.
- * بيرمي خطأ اسمه TimeoutError لو الخدمة اتأخرت.
- */
+
+
+
+
 async function fetchWithTimeout(url, options, userSignal) {
   const controller = new AbortController();
   let timedOut = false;
@@ -340,14 +340,14 @@ async function callGemini({ parts, generationConfig, signal }) {
     }
   });
 
-  /*
-   * الطلب المباشر لـ Google بيتعمل بـ:
-   *  - المفتاح في الـ query (?key=) بدل هيدر مخصص
-   *  - Content-Type: text/plain
-   * كده الطلب يبقى «simple request» ومش محتاج CORS preflight (OPTIONS)،
-   * وده بيفك مشكلة الشبكات/البروكسيات على الموبايل اللي بتفشل في الـ preflight.
-   * Google بتقرأ الـ body كـ JSON عادي رغم نوع المحتوى.
-   */
+  
+
+
+
+
+
+
+
   const directUrl = `${ENDPOINT}?key=${encodeURIComponent(key)}`;
   const url = proxy || directUrl;
   const headers = proxy
@@ -495,11 +495,11 @@ function normalizeResult(raw) {
   };
 }
 
-/**
- * بيحلل صورة أكلة ويرجّع تقدير منظم.
- * @param {File} file
- * @param {{signal?: AbortSignal}} options
- */
+
+
+
+
+
 export async function analyzeFoodPhoto(file, { signal } = {}) {
   const inlineData = await imageToInlineData(file);
   const payload = await callGemini({
@@ -517,7 +517,7 @@ export async function analyzeFoodPhoto(file, { signal } = {}) {
   return normalizeResult(parseJson(extractText(payload)));
 }
 
-/** اختبار سريع للمفتاح/السيرفر من غير صورة. */
+
 export async function testAiConnection() {
   const payload = await callGemini({
     parts: [{ text: 'اكتب كلمة واحدة بس: تمام' }],

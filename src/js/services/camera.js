@@ -1,18 +1,18 @@
-/*
- * الكاميرا وقراءة الباركود.
- *
- * محرّكين:
- *  - BarcodeDetector API (Chrome / Edge / Android) — أسرع ومدمج في المتصفح.
- *  - ZXing محلي (src/vendor/zxing.min.js) — احتياطي لـ Safari / Firefox وأي متصفح
- *    مش فيه BarcodeDetector، أو لما الـ BarcodeDetector يبقى موجود بس مش بيقرأ.
- *
- * المحرّك الاحتياطي بيشتغل بحلقة قراءة خاصة بينا (مش decodeContinuously بتاعة
- * ZXing) عشان الحلقة متقفش لو حصل خطأ في فريم واحد، وكمان بنستنى الفيديو يبقى
- * جاهز بأبعاد حقيقية قبل أول قراءة — ده اللي كان بيخلّي الكاميرا تفتح ومتلتقطش.
- *
- * وفيه captureScan() لالتقاط فريم من الكاميرا الشغالة، وscanImage() لقراءة
- * الباركود من صورة أو سكرين شوت.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const ZXING_SRC = new URL('../../vendor/zxing.min.js', import.meta.url).href;
 const WANTED_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
@@ -27,7 +27,7 @@ let vendorPromise = null;
 export const cameraSupported = () => Boolean(navigator.mediaDevices?.getUserMedia);
 export const nativeDetector = () => typeof window.BarcodeDetector === 'function';
 
-/* ------------------------------------------------------------------ ZXing */
+
 
 function loadVendor() {
   if (window.ZXing) return Promise.resolve(window.ZXing);
@@ -54,7 +54,7 @@ function clearLoop() {
   timer = null;
 }
 
-/* -------------------------------------------------------- BarcodeDetector */
+
 
 function makeDetector() {
   if (!nativeDetector()) return null;
@@ -79,7 +79,7 @@ async function detectorCanReadBarcodes(detector) {
   }
 }
 
-/* ------------------------------------------------------------- الأخطاء */
+
 
 export function describeCameraError(error) {
   const name = error?.name || '';
@@ -102,7 +102,7 @@ export function describeCameraError(error) {
   return 'مقدرناش نفتح الكاميرا — جرّب «صوّر/ارفع صورة الباركود» أو اكتب الرقم يدوي.';
 }
 
-/* -------------------------------------------------------------- التشغيل */
+
 
 async function openStream() {
   const attempts = [
@@ -116,14 +116,14 @@ async function openStream() {
       return await navigator.mediaDevices.getUserMedia(constraints);
     } catch (error) {
       lastError = error;
-      // إذن مرفوض = مفيش فايدة من إعادة المحاولة بقيود تانية
+      
       if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') break;
     }
   }
   throw lastError || new Error('camera-unavailable');
 }
 
-/** بنستنى الفيديو يبقى عنده أبعاد حقيقية قبل ما نبدأ نقرأ منه. */
+
 function waitForVideo(video, timeout = 5000) {
   if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
     return Promise.resolve(true);
@@ -167,7 +167,7 @@ function startNativeLoop(video, detector, onCode) {
     try {
       await startZXingLoop(video, onCode);
     } catch {
-      /* الكاميرا لسه شغالة — نقدر نلتقط من زر «التقط» أو من صورة */
+      
     }
   };
 
@@ -188,7 +188,7 @@ function startNativeLoop(video, detector, onCode) {
         onCode(value);
         return;
       }
-      // BarcodeDetector موجود بس مش شايف حاجة بعد فترة → ZXing أكتر صبراً
+      
       if (Date.now() - startedAt > NATIVE_TIMEOUT) switchToZXing();
     } catch {
       failures += 1;
@@ -199,11 +199,11 @@ function startNativeLoop(video, detector, onCode) {
   }, 350);
 }
 
-/**
- * حلقة قراءة ZXing خاصة بينا:
- * - بتستنى أبعاد الفيديو الحقيقية (وإلا أول فريم يخلّي الكانفس 0×0 ويقفل القراءة).
- * - أي خطأ في فريم بيتجاهَل والحلقة بتكمل، مش بتقف زي decodeContinuously.
- */
+
+
+
+
+
 async function startZXingLoop(video, onCode) {
   const ZXing = await loadVendor();
   if (!stream) return null;
@@ -220,7 +220,7 @@ async function startZXingLoop(video, onCode) {
         onCode(value);
       }
     } catch {
-      /* الفريم ده مفيهوش باركود واضح — نكمل */
+      
     } finally {
       busy = false;
     }
@@ -228,10 +228,10 @@ async function startZXingLoop(video, onCode) {
   return reader;
 }
 
-/**
- * تشغيل الكاميرا والبحث عن باركود.
- * بيرجّع اسم المحرّك المستخدم: 'native' أو 'zxing'.
- */
+
+
+
+
 export async function startScan(video, onCode) {
   if (!cameraSupported()) throw new Error('camera-unavailable');
   stopScan(video);
@@ -246,7 +246,7 @@ export async function startScan(video, onCode) {
   try {
     await video.play();
   } catch {
-    /* الفريمات هتشتغل بعد أول تفاعل في بعض المتصفحات */
+    
   }
 
   await waitForVideo(video);
@@ -268,7 +268,7 @@ export function stopScan(video) {
     try {
       reader.reset();
     } catch {
-      /* تجاهل */
+      
     }
     reader = null;
   }
@@ -280,7 +280,7 @@ export function stopScan(video) {
   }
 }
 
-/* ------------------------------------------- قراءة باركود من فريم/صورة */
+
 
 async function decodeCanvasWithZXing(ZXing, canvas) {
   const canvasReader = new ZXing.BrowserMultiFormatReader();
@@ -294,12 +294,12 @@ async function decodeCanvasWithZXing(ZXing, canvas) {
     try {
       canvasReader.reset();
     } catch {
-      /* تجاهل */
+      
     }
   }
 }
 
-/** التقاط الفريم الحالي من الكاميرا وقراءته فوراً. */
+
 export async function captureScan(video) {
   if (!video || !video.videoWidth || !video.videoHeight) return '';
 
@@ -317,7 +317,7 @@ export async function captureScan(video) {
       const value = String(codes?.[0]?.rawValue || '').trim();
       if (value) return value;
     } catch {
-      /* نكمّل بـ ZXing */
+      
     }
   }
 
@@ -340,7 +340,7 @@ export async function scanImage(file) {
         bitmap.close?.();
       }
     } catch {
-      /* نكمّل بمحرّك ZXing */
+      
     }
   }
 
@@ -357,7 +357,7 @@ export async function scanImage(file) {
     try {
       imageReader.reset();
     } catch {
-      /* تجاهل */
+      
     }
   }
 }
