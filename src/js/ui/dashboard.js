@@ -296,7 +296,7 @@ function prayerCard() {
     : 'محتاج موقع';
   return `<article class="card prayer-card" id="prayer-card">
     <header class="card-head">
-      <div><p class="eyebrow">Aladhan API</p><h2>مواقيت الصلاة</h2></div>
+      <div><h2>مواقيت الصلاة</h2></div>
       <span class="badge badge-muted" data-prayer-badge>${label}</span>
     </header>
     <div class="prayer-body" data-prayer-body>
@@ -309,7 +309,7 @@ function prayerSetupBody() {
   const cities = CITY_PRESETS.map((city) => `<option value="${esc(city.id)}">${esc(city.name)} — ${esc(city.country)}</option>`).join('');
   return `<div class="prayer-setup">
     <span class="prayer-setup-icon">${icon('pin')}</span>
-    <div><strong>حدّد موقعك عشان نجيب المواقيت بدقة</strong><p>موقعك بيتحفظ على جهازك بس، والطلب بيروح لخدمة Aladhan مباشرة.</p></div>
+    <div><strong>حدّد موقعك عشان نجيب المواقيت بدقة</strong><p>موقعك بيتحفظ على جهازك بس، والطلب بيروح لخدمة المواقيت مباشرة.</p></div>
   </div>
   <div class="prayer-setup-actions">
     <button type="button" class="btn btn-primary btn-sm" data-prayer-locate>${icon('target')} استخدم موقعي الحالي</button>

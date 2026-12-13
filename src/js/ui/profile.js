@@ -250,7 +250,7 @@ function prayerSettingsCard() {
         <button type="button" data-ramadan-mode="off" class="${ramadan === 'off' ? 'is-active' : ''}">إيقاف</button>
       </div>
     </div>
-    <p class="fine-print">${icon('info')} المواقيت من Aladhan API والتاريخ الهجري تقويمي (بيختلف يوم عن الرؤية الشرعية). الموقع والإعدادات بيتحفظوا محلياً في بيانات التطبيق.</p>
+    <p class="fine-print">${icon('info')} المواقيت جايّة من خدمة خارجية والتاريخ الهجري تقويمي (بيختلف يوم عن الرؤية الشرعية). الموقع والإعدادات بيتحفظوا محلياً في بيانات التطبيق.</p>
   </article>`;
 }
 
