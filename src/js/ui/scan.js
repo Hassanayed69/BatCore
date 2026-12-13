@@ -156,16 +156,32 @@ export function initScan() {
       const button = document.getElementById('scan-start');
       if (button) button.innerHTML = `${icon('x')} إيقاف الكاميرا`;
       scanning = true;
-      await startScan(video, (code) => {
-        resetCameraButton();
-        document.getElementById('barcode-input').value = code;
-        lookup(code);
-      });
+      const engine = await startScan(
+        video,
+        (code) => {
+          resetCameraButton();
+          document.getElementById('barcode-input').value = code;
+          lookup(code);
+        },
+        (status) => {
+          if (!scanning) return;
+          if (status === 'fallback') {
+            setMessage('بنقرأ الباركود بطريقة تانية…');
+          } else if (status === 'failed') {
+            setMessage('قارئ الباركود مش متاح على المتصفح ده. ارفع صورة أو اكتب الرقم يدوي.', 'error');
+          } else if (status === 'paused') {
+            setMessage('دوس على صورة الكاميرا لو الصورة واقفة، أو استخدم صورة الباركود.', 'info');
+          }
+        }
+      );
+      if (!scanning) return;
       const capture = document.getElementById('scan-capture');
-      if (scanning) {
-        if (capture) capture.hidden = false;
-        setMessage('ثبّت الباركود جوه الإطار — لو مش اتقرأ لوحده دوس «التقط الباركود».');
-      }
+      if (capture) capture.hidden = false;
+      setMessage(
+        engine === 'native'
+          ? 'ثبّت الباركود جوه الإطار — لو مش اتقرأ لوحده دوس «التقط الباركود».'
+          : 'ثبّت الباركود جوه الإطار — القراءة ممكن تاخد لحظة. أو دوس «التقط الباركود».'
+      );
     } catch (error) {
       resetCameraButton();
       stopCamera();
