@@ -4,7 +4,7 @@ import { relativeDay, todayKey } from '../core/dates.js';
 import { CATEGORIES, favoriteFoods, getFoodById, recentFoods, searchFoods } from '../services/food.js';
 import { closeDialog, esc, icon, openDialog, toast } from './dom.js';
 import { openAiDialog } from './ai.js';
-import { openScanner } from './scan.js';
+import { openScanner } from './scan.js?v=20261213.3';
 
 const BODY = () => document.getElementById('food-dialog-body');
 const KICKER = () => document.getElementById('food-dialog-kicker');

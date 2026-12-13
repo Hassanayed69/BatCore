@@ -1,8 +1,9 @@
-const ZXING_SRC = new URL('../../vendor/zxing.min.js', import.meta.url).href;
+const ZXING_SRC = new URL('../../vendor/zxing.min.js?v=20261213.3', import.meta.url).href;
 const WANTED_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
 const DETECT_TIMEOUT = 1600;
 const STILL_AFTER = 5000;
 const MAX_IMAGE_EDGE = 2000;
+export const scannerBuild = '2026-12-13.3';
 
 let stream = null;
 let nativeTimer = null;
@@ -19,6 +20,29 @@ let statusHandler = null;
 
 export const cameraSupported = () => Boolean(navigator.mediaDevices?.getUserMedia);
 export const nativeDetector = () => typeof window.BarcodeDetector === 'function';
+
+function makeReader(ZXing) {
+  let hints = null;
+  try {
+    hints = new Map([[ZXing.DecodeHintType.TRY_HARDER, true]]);
+  } catch {
+    hints = null;
+  }
+  return new ZXing.BrowserMultiFormatReader(hints || undefined);
+}
+
+async function ensurePlayback(video) {
+  if (!video) return false;
+  if (!video.paused) return true;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await video.play();
+    } catch {}
+    if (!video.paused) return true;
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+  }
+  return !video.paused;
+}
 
 function withTimeout(promise, ms, fallback) {
   return new Promise((resolve) => {
@@ -211,6 +235,7 @@ function startNativeLoop(video, detector, onCode) {
   let failures = 0;
   nativeTimer = window.setInterval(async () => {
     if (finished || !stream || nativeBusy) return;
+    if (video.paused) video.play().catch(() => undefined);
     if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
     nativeBusy = true;
     let codes = null;
@@ -247,9 +272,10 @@ async function startZXingLoop(video, onCode) {
   }
   if (finished || !stream) return null;
   if (reader) return reader;
-  reader = new ZXing.BrowserMultiFormatReader();
+  reader = makeReader(ZXing);
   zxingTimer = window.setInterval(() => {
     if (finished || !stream || !reader || zxingBusy) return;
+    if (video.paused) video.play().catch(() => undefined);
     if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
     zxingBusy = true;
     try {
@@ -281,6 +307,7 @@ export async function startScan(video, onCode, onStatus) {
     video.muted = true;
     video.defaultMuted = true;
     video.autoplay = true;
+    video.playsInline = true;
     video.hidden = false;
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
@@ -293,12 +320,8 @@ export async function startScan(video, onCode, onStatus) {
       stopScan(video);
       return null;
     }
-    if (video.paused) {
-      try {
-        await video.play();
-      } catch {}
-    }
-    if (video.paused) notify('paused');
+    const playing = await ensurePlayback(video);
+    if (!playing) notify('paused');
     video.onclick = () => {
       video.play().catch(() => undefined);
     };
@@ -360,7 +383,7 @@ export function stopScan(video) {
 }
 
 async function decodeCanvasWithZXing(ZXing, canvas) {
-  const canvasReader = new ZXing.BrowserMultiFormatReader();
+  const canvasReader = makeReader(ZXing);
   const url = canvas.toDataURL('image/jpeg', 0.92);
   try {
     const result = await canvasReader.decodeFromImageUrl(url);
@@ -374,6 +397,65 @@ async function decodeCanvasWithZXing(ZXing, canvas) {
   }
 }
 
+function centerCrop(source, ratio = 0.6, maxEdge = 1600) {
+  const width = Math.max(1, Math.round(source.width * ratio));
+  const height = Math.max(1, Math.round(source.height * ratio));
+  const scale = Math.min(2, maxEdge / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(
+    source,
+    (source.width - width) / 2,
+    (source.height - height) / 2,
+    width,
+    height,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+  return canvas;
+}
+
+async function decodeStillCanvas(canvas) {
+  const cropped = centerCrop(canvas);
+  const detector = makeDetector();
+  const detect = (target) => withTimeout(Promise.resolve().then(() => detector.detect(target)), 2500, null);
+  const nativePromise = detector
+    ? Promise.all([detect(canvas), cropped ? detect(cropped) : Promise.resolve(null)]).then((lists) => {
+        for (const codes of lists) {
+          const value = String(codes?.[0]?.rawValue || '').trim();
+          if (value) return value;
+        }
+        return '';
+      })
+    : Promise.resolve('');
+
+  const zxingPromise = (async () => {
+    let ZXing = null;
+    try {
+      ZXing = await loadVendor();
+    } catch {
+      return '';
+    }
+    const zxingTasks = [withTimeout(decodeCanvasWithZXing(ZXing, canvas), 6000, '')];
+    if (cropped) zxingTasks.push(withTimeout(decodeCanvasWithZXing(ZXing, cropped), 6000, ''));
+    const values = await Promise.all(zxingTasks);
+    return values.find(Boolean) || '';
+  })();
+
+  const nativeValue = await nativePromise;
+  if (nativeValue) return nativeValue;
+  return await zxingPromise;
+}
+
 export async function captureScan(video) {
   if (!video || !video.videoWidth || !video.videoHeight) return '';
 
@@ -383,23 +465,7 @@ export async function captureScan(video) {
   const context = canvas.getContext('2d');
   if (!context) return '';
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-  const detector = makeDetector();
-  if (detector) {
-    try {
-      const codes = await withTimeout(detector.detect(canvas), 2500, null);
-      const value = String(codes?.[0]?.rawValue || '').trim();
-      if (value) return value;
-    } catch {}
-  }
-
-  let ZXing = null;
-  try {
-    ZXing = await loadVendor();
-  } catch {
-    return '';
-  }
-  return withTimeout(decodeCanvasWithZXing(ZXing, canvas), 8000, '');
+  return decodeStillCanvas(canvas);
 }
 
 export async function scanImage(file) {
@@ -441,22 +507,7 @@ export async function scanImage(file) {
     source.close?.();
     source = null;
 
-    const detector = makeDetector();
-    if (detector) {
-      try {
-        const codes = await withTimeout(detector.detect(canvas), 2500, null);
-        const value = String(codes?.[0]?.rawValue || '').trim();
-        if (value) return value;
-      } catch {}
-    }
-
-    let ZXing = null;
-    try {
-      ZXing = await loadVendor();
-    } catch {
-      return '';
-    }
-    return await withTimeout(decodeCanvasWithZXing(ZXing, canvas), 8000, '');
+    return await decodeStillCanvas(canvas);
   } catch {
     return '';
   } finally {

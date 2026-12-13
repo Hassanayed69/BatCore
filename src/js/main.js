@@ -3,13 +3,13 @@ import { currentStreak, getState, getTarget, subscribe, totalsFor } from './core
 import { GOALS } from './core/calc.js';
 import { applyTheme, toggleTheme } from './ui/theme.js';
 import { closeDialog, esc, icon, openDialog, toast } from './ui/dom.js';
-import { initFoodDialog, openFoodDialog } from './ui/food-dialog.js';
+import { initFoodDialog, openFoodDialog } from './ui/food-dialog.js?v=20261213.3';
 import { initAiDialog } from './ui/ai.js';
 import { initOnboarding } from './ui/onboarding.js';
-import { initScan } from './ui/scan.js';
+import { initScan } from './ui/scan.js?v=20261213.3';
 import { initWeightDialog, openWeightDialog } from './ui/weight.js';
 import { renderHome } from './ui/dashboard.js';
-import { renderFood } from './ui/food.js';
+import { renderFood } from './ui/food.js?v=20261213.3';
 import { hideRestTimer, initTrainDialog, renderTrain } from './ui/train.js';
 import { renderProgress } from './ui/progress.js';
 import { renderProfile } from './ui/profile.js';

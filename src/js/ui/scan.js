@@ -6,7 +6,7 @@ import {
   scanImage,
   startScan,
   stopScan
-} from '../services/camera.js';
+} from '../services/camera.js?v=20261213.3';
 import { fmt } from '../core/calc.js';
 import { closeDialog, esc, icon, openDialog } from './dom.js';
 
@@ -141,6 +141,10 @@ async function handlePhoto(file) {
 export function initScan() {
   video = document.getElementById('scan-video');
 
+  document.querySelector('.scan-stage')?.addEventListener('pointerdown', () => {
+    if (scanning) video?.play().catch(() => undefined);
+  });
+
   document.getElementById('scan-start')?.addEventListener('click', async () => {
     if (scanning) {
       stopCamera();
@@ -177,11 +181,15 @@ export function initScan() {
       if (!scanning) return;
       const capture = document.getElementById('scan-capture');
       if (capture) capture.hidden = false;
-      setMessage(
-        engine === 'native'
-          ? 'ثبّت الباركود جوه الإطار — لو مش اتقرأ لوحده دوس «التقط الباركود».'
-          : 'ثبّت الباركود جوه الإطار — القراءة ممكن تاخد لحظة. أو دوس «التقط الباركود».'
-      );
+      if (video?.paused) {
+        setMessage('الكاميرا واقفة. دوس على الصورة عشان تشتغل.', 'info');
+      } else {
+        setMessage(
+          engine === 'native'
+            ? 'ثبّت الباركود جوه الإطار — لو مش اتقرأ لوحده دوس «التقط الباركود».'
+            : 'ثبّت الباركود جوه الإطار — القراءة ممكن تاخد لحظة. أو دوس «التقط الباركود».'
+        );
+      }
     } catch (error) {
       resetCameraButton();
       stopCamera();
@@ -203,7 +211,12 @@ export function initScan() {
     try {
       const code = await captureScan(video);
       if (!code) {
-        setMessage('مفيش باركود واضح في اللقطة. قرّب الكاميرا وثبّتها وجرّب تاني.', 'error');
+        setMessage(
+          video.paused
+            ? 'الكاميرا واقفة — دوس على الصورة عشان تشتغل تاني، أو استخدم صورة الباركود.'
+            : 'مفيش باركود واضح في اللقطة. قرّب الكاميرا وثبّتها وجرّب تاني.',
+          video.paused ? 'info' : 'error'
+        );
         return;
       }
       stopCamera();

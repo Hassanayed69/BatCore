@@ -12,8 +12,8 @@ import { fmt } from '../core/calc.js';
 import { addDays, isFuture, isToday, relativeDay, shortDate, todayKey } from '../core/dates.js';
 import { esc, icon, progress, toast } from './dom.js';
 import { openAiDialog } from './ai.js';
-import { openFoodDialog } from './food-dialog.js';
-import { openScanner } from './scan.js';
+import { openFoodDialog } from './food-dialog.js?v=20261213.3';
+import { openScanner } from './scan.js?v=20261213.3';
 
 let viewDate = todayKey();
 
