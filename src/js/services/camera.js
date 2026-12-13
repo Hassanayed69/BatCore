@@ -3,7 +3,7 @@ const WANTED_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_3
 const DETECT_TIMEOUT = 1600;
 const STILL_AFTER = 5000;
 const MAX_IMAGE_EDGE = 2000;
-export const scannerBuild = '2026-12-13.3';
+export const scannerBuild = '2026-12-13.4';
 
 let stream = null;
 let nativeTimer = null;

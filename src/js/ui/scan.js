@@ -1,4 +1,4 @@
-import { fetchByBarcode } from '../services/food.js';
+import { fetchByBarcode, saveBarcodeFood } from '../services/food.js?v=20261213.4';
 import {
   cameraSupported,
   captureScan,
@@ -6,7 +6,7 @@ import {
   scanImage,
   startScan,
   stopScan
-} from '../services/camera.js?v=20261213.3';
+} from '../services/camera.js?v=20261213.4';
 import { fmt } from '../core/calc.js';
 import { closeDialog, esc, icon, openDialog } from './dom.js';
 
@@ -83,6 +83,55 @@ function renderProduct(food) {
   });
 }
 
+function renderManual(code, product = null) {
+  const result = document.getElementById('scan-result');
+  if (!result) return;
+  selected = null;
+  const knownName = product?.name && product.name !== 'منتج بدون اسم' ? product.name : '';
+  const knownBrand = product?.en || '';
+  result.innerHTML = `
+    <form class="stack scan-manual" id="scan-manual-form">
+      ${product ? `<p class="micro-copy">لقينا المنتج في القاعدة بس السعرات ناقصة — كمّلها من العلبة.</p>` : ''}
+      <label class="field">اسم المنتج
+        <input name="name" type="text" maxlength="60" value="${esc(knownName)}" placeholder="مثلاً: جبنة رومي" required>
+      </label>
+      ${knownBrand ? `<input type="hidden" name="en" value="${esc(knownBrand)}">` : ''}
+      <div class="form-grid">
+        <label class="field">سعرات / 100 جم
+          <input name="kcal" type="number" min="0" max="5000" step="1" inputmode="numeric" placeholder="0" required>
+        </label>
+        <label class="field">بروتين (جم)
+          <input name="p" type="number" min="0" max="500" step="0.1" inputmode="decimal" placeholder="0">
+        </label>
+        <label class="field">كارب (جم)
+          <input name="c" type="number" min="0" max="500" step="0.1" inputmode="decimal" placeholder="0">
+        </label>
+        <label class="field">دهون (جم)
+          <input name="f" type="number" min="0" max="500" step="0.1" inputmode="decimal" placeholder="0">
+        </label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">${icon('check')} احفظ المنتج</button>
+      <p class="fine-print">هيتحفظ بالباركود ${esc(code)} ويفتح لوحده في أي مرة تانية.</p>
+    </form>`;
+
+  document.getElementById('scan-manual-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target));
+    try {
+      const food = saveBarcodeFood(code, {
+        ...data,
+        en: data.en || product?.en || '',
+        image: product?.image || ''
+      });
+      setMessage('اتحفظ! المرة الجاية هيتفتح لوحده.', 'success');
+      navigator.vibrate?.(18);
+      renderProduct(food);
+    } catch (error) {
+      setMessage(error.message || 'مش عارف أحفظ المنتج.', 'error');
+    }
+  });
+}
+
 async function lookup(code) {
   const value = String(code || '').trim();
   const requestId = ++lookupId;
@@ -96,19 +145,22 @@ async function lookup(code) {
     const food = await fetchByBarcode(value);
     if (requestId !== lookupId) return;
     if (!food) {
-      setMessage('المنتج مش موجود في قاعدة Open Food Facts.', 'error');
+      setMessage('المنتج مش موجود في قاعدة البيانات. اكتب اسمه وسعراته مرة واحدة وهيتحفظ بالباركود.', 'info');
+      renderManual(value);
       return;
     }
     if (!food.kcal) {
-      setMessage('المنتج موجود لكن بيانات السعرات ناقصة.', 'error');
-    } else {
-      setMessage('لقيته! القيم لكل 100 جم — عدّل الكمية بعد الإضافة.', 'success');
+      setMessage('المنتج موجود بس السعرات ناقصة — كمّلها من العلبة.', 'info');
+      renderManual(value, food);
+      return;
     }
+    setMessage('لقيته! القيم لكل 100 جم — عدّل الكمية بعد الإضافة.', 'success');
     navigator.vibrate?.(18);
     renderProduct(food);
   } catch (error) {
     if (requestId !== lookupId) return;
     setMessage(error.message || 'حصلت مشكلة في البحث.', 'error');
+    renderManual(value);
   }
 }
 

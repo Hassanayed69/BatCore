@@ -3,17 +3,17 @@ import { currentStreak, getState, getTarget, subscribe, totalsFor } from './core
 import { GOALS } from './core/calc.js';
 import { applyTheme, toggleTheme } from './ui/theme.js';
 import { closeDialog, esc, icon, openDialog, toast } from './ui/dom.js';
-import { initFoodDialog, openFoodDialog } from './ui/food-dialog.js?v=20261213.3';
+import { initFoodDialog, openFoodDialog } from './ui/food-dialog.js?v=20261213.4';
 import { initAiDialog } from './ui/ai.js';
 import { initOnboarding } from './ui/onboarding.js';
-import { initScan } from './ui/scan.js?v=20261213.3';
+import { initScan } from './ui/scan.js?v=20261213.4';
 import { initWeightDialog, openWeightDialog } from './ui/weight.js';
 import { renderHome } from './ui/dashboard.js';
-import { renderFood } from './ui/food.js?v=20261213.3';
+import { renderFood } from './ui/food.js?v=20261213.4';
 import { hideRestTimer, initTrainDialog, renderTrain } from './ui/train.js';
 import { renderProgress } from './ui/progress.js';
 import { renderProfile } from './ui/profile.js';
-import { loadFoods } from './services/food.js';
+import { loadFoods } from './services/food.js?v=20261213.4';
 import { loadPlans } from './services/plans.js';
 
 const PAGES = {
